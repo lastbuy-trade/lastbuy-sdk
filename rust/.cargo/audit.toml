@@ -1,3 +1,8 @@
 [advisories]
-# Bincode is unmaintained; currently accepted as a transitive dependency
-ignore = ["RUSTSEC-2025-0141"]
+ignore = [
+    # Bincode is unmaintained; currently accepted as a transitive dependency
+    "RUSTSEC-2025-0141",
+    # Deferred: requires curve25519-dalek >=5.1.0, a breaking major upgrade
+    # in the Solana dependency tree. Reassess when upstream dependencies support it
+    "RUSTSEC-2026-0620",
+]
