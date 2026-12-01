@@ -93,3 +93,10 @@ path = "examples/low_level/mod.rs"
 crate-type = ["lib"]
 required-features = ["accounts", "instructions"]
 test = true
+
+[[example]]
+name = "high_level"
+path = "examples/high_level/mod.rs"
+crate-type = ["lib"]
+required-features = ["client"]
+test = true
