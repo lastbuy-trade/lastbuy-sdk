@@ -53,9 +53,29 @@ solana-pubkey = "4.4.0"
 ```
 
 ```rust,no_run
-use lastbuy_sdk::{LastBuyClient, SdkResult, instructions::BuyExactInstructionArgs};
-use solana_keypair::Keypair;
+use lastbuy_sdk::{
+    LastBuyClient, SdkResult, generate_mint_keypair,
+    instructions::{BuyExactInstructionArgs, LaunchInstructionArgs},
+};
+use solana_keypair::{Keypair, Signer};
 use solana_pubkey::Pubkey;
+
+async fn launch(rpc_url: &str, payer: &Keypair) -> SdkResult<Pubkey> {
+    let client = LastBuyClient::from_url(rpc_url);
+    let mint = generate_mint_keypair();
+    client
+        .launch(
+            payer,
+            &mint,
+            LaunchInstructionArgs {
+                token_name: "Demo Token".into(),
+                token_symbol: "DEMO".into(),
+                token_uri: "https://example.com/token.json".into(),
+            },
+        )
+        .await?;
+    Ok(mint.pubkey())
+}
 
 async fn buy(
     rpc_url: &str,
