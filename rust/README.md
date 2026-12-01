@@ -4,9 +4,9 @@ Low-level Rust SDK for the LastBuy bonding curve program on Solana.
 
 This crate provides instruction builders, PDA derivation helpers, account/event types, discriminators, constants, error types, and integer math for trading on the LastBuy bonding curve.
 
-Your client handles RPC calls, wallets and signers, and transaction submission.
-
-An optional high-level client is planned and will live in this crate behind the `client` feature flag.
+The optional `client` feature adds async RPC account readers and V1 transaction
+workflows. It uses an injected nonblocking `RpcClient`; callers provide signers
+for each operation.
 
 ## Program
 - Program ID: `Lbuyii1PVUvt9xToGuyUf6CQCDbdRRzzo8SsHuNYMkf` (same on mainnet-beta, devnet, and testnet)
@@ -41,6 +41,7 @@ lastbuy-sdk = { version = "0.3.1", default-features = false, features = ["instru
 | `error` | `SdkError` / `SdkResult` |
 | `math` | Integer trade quotes, swap fees, curve metrics, and `MathError`. Enables `error`. |
 | `dev` | Admin-only instructions (enabled additionally when needed) |
+| `client` | Async RPC readers and V1 transaction workflows. Enables `accounts` and `instructions`; excluded from `full` and the default feature set. |
 
 ## Usage
 
@@ -76,6 +77,91 @@ let args = BuyExactInstructionArgs {
 };
 let ix = BuyExactInstruction::new(ctx, args)?;
 ```
+
+### Submit transactions with the client feature
+
+```toml
+[dependencies]
+lastbuy-sdk = { path = "../lastbuy-sdk/rust", default-features = false, features = ["client"] }
+solana-keypair = "3.0.1"
+solana-pubkey = "4.4.0"
+solana-rpc-client = "4.3.0"
+```
+
+```rust,no_run
+use lastbuy_sdk::{
+    client::{ConfirmationConfig, LastBuyClient, LastBuyClientConfig, TransactionProcessorConfig},
+    instructions::BuyExactInstructionArgs,
+};
+use solana_keypair::Keypair;
+use solana_pubkey::Pubkey;
+use solana_rpc_client::{
+    api::config::CommitmentConfig,
+    nonblocking::rpc_client::RpcClient,
+};
+use std::time::Duration;
+
+async fn trade(url: String, payer: &Keypair, mint: Pubkey) -> Result<(), Box<dyn std::error::Error>> {
+    let client = LastBuyClient::builder(url)
+        .commitment(CommitmentConfig::confirmed())
+        .request_timeout(Duration::from_secs(30))
+        .max_retries(Some(5))
+        .confirmation(
+            ConfirmationConfig::new(Duration::from_secs(60), Duration::from_millis(500))?
+                .with_commitment(CommitmentConfig::finalized()),
+        )
+        .build();
+    client.buy_exact(payer, mint, BuyExactInstructionArgs {
+        sol_in: 1_000_000_000,
+        min_tokens_out: 1,
+    }).await?;
+    Ok(())
+}
+
+async fn send_without_waiting(rpc: RpcClient, payer: &Keypair, mint: Pubkey) -> Result<(), Box<dyn std::error::Error>> {
+    let config = LastBuyClientConfig::default().with_transaction_processor(
+        TransactionProcessorConfig::default().without_confirmation(),
+    );
+    let client = LastBuyClient::new_with_config(rpc, config);
+    let signature = client
+        .buy_exact(payer, mint, BuyExactInstructionArgs { sol_in: 1_000_000_000, min_tokens_out: 1 })
+        .await?;
+    println!("RPC accepted transaction: {signature}");
+    Ok(())
+}
+```
+
+`LastBuyClient::from_url(url)` is the compact URL-only constructor; it defaults
+to confirmed commitment. The builder also accepts a request timeout, commitment,
+node retry count, V1 `TransactionConfig`, upstream `RpcSendTransactionConfig`,
+and confirmation policy. The request timeout bounds individual HTTP RPC calls;
+`ConfirmationConfig`'s timeout bounds the complete post-submit confirmation
+phase. `LastBuyClient::new(rpc)` and `new_with_config(rpc, ..)`
+preserve the injected client's URL and commitment; configure those on the
+`RpcClient` itself. Confirmation defaults to the RPC client's commitment and
+waits up to 60 seconds. `ConfirmationConfig::with_commitment` changes the level
+the client waits for after submission. Calling `without_confirmation()` returns
+as soon as the RPC accepts the signed transaction. The returned signature is
+also included in post-submission errors so callers can check its status.
+
+RPC node retries rebroadcast the same signed transaction. `None` delegates to
+the node's policy, and `Some(0)` disables node rebroadcasts. The client never
+re-signs or automatically retries an operation. Blockhash lookup and preflight
+use the RPC client's commitment by default. Setting `preflight_commitment` on
+the RPC send config changes the level for both.
+The dependency path assumes your checkout is a sibling directory named
+`lastbuy-sdk`. Launch requires `WSOL_ID` to sort before
+the new mint's public key; the client reports the program error if that
+instruction constraint is not met. Available operations include `launch`,
+`launch_with_buy`, `launch_with_buy_and_fund_migration`, `buy_exact`,
+`sell_exact`, `fund_migration`, `define_winner_idempotent`,
+`claim_prize_idempotent`, `claim_creator_fee`, and `migrate`. The composite
+launch methods send one atomic V1 transaction and use the creator as the initial
+buyer. `migrate` creates the migration pool creator's WSOL and Token-2022 ATAs,
+then runs `prepare_migration` immediately before `migrate` in the same V1
+transaction. The caller must pass the migration funder as signer to
+`claim_creator_fee`. The client preserves the supplied slippage bounds and
+returns the transaction signature after the configured confirmation policy.
 
 ### Access account discriminators/layout constants
 ```rust
