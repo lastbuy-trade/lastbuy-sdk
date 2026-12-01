@@ -36,6 +36,26 @@ pub(super) fn buy_instructions(
 }
 
 impl LastBuyClient {
+    async fn sell_instruction(
+        &self,
+        user: Pubkey,
+        mint: Pubkey,
+        args: SellExactInstructionArgs,
+    ) -> SdkResult<Instruction> {
+        let curve = self.curve(&mint).await?;
+        let global = self.global_config().await?;
+        SellExactInstruction::new(
+            SellExactInstructionCtx {
+                user,
+                creator: curve.creator,
+                mint,
+                fee_recipient_1: global.fees.fee_recipient_1,
+                fee_recipient_2: global.fees.fee_recipient_2,
+            },
+            args,
+        )
+    }
+
     /// Buy using exact SOL input and the caller's minimum token output.
     pub async fn buy_exact(
         &self,
@@ -59,18 +79,7 @@ impl LastBuyClient {
         args: SellExactInstructionArgs,
     ) -> SdkResult<Signature> {
         let user_key = user.try_pubkey().map_err(ClientError::from)?;
-        let curve = self.curve(&mint).await?;
-        let global = self.global_config().await?;
-        let sell = SellExactInstruction::new(
-            SellExactInstructionCtx {
-                user: user_key,
-                creator: curve.creator,
-                mint,
-                fee_recipient_1: global.fees.fee_recipient_1,
-                fee_recipient_2: global.fees.fee_recipient_2,
-            },
-            args,
-        )?;
+        let sell = self.sell_instruction(user_key, mint, args).await?;
         self.submit_instructions(user_key, &[sell], &[user]).await
     }
 }
