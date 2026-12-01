@@ -2,7 +2,7 @@
 name = "lastbuy-sdk"
 version = "0.4.0"
 edition = "2024"
-description = "Low-level Rust SDK for the LastBuy bonding curve Solana program (instruction builders, PDAs, account/event types, constants)."
+description = "Rust SDK for the LastBuy bonding curve on Solana with instruction builders, trade quotes, and an optional async RPC client."
 license = "Apache-2.0"
 repository = "https://github.com/lastbuy-trade/lastbuy-sdk"
 readme = "README.md"
