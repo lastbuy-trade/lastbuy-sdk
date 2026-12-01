@@ -86,7 +86,6 @@ impl Default for TransactionProcessorConfig {
 }
 
 impl TransactionProcessorConfig {
-    /// Return the current upstream V1 message transaction config.
     pub fn v1_transaction_config(&self) -> TransactionConfig {
         self.v1_transaction
     }
@@ -97,16 +96,14 @@ impl TransactionProcessorConfig {
         self
     }
 
-    /// Set the upstream RPC send config. Its preflight commitment also selects the blockhash.
-    /// `max_retries` controls RPC-node rebroadcasts of this
-    /// same signed transaction; it never triggers a new signature or client-side transaction retry.
+    /// Set RPC send behavior. Its preflight commitment also selects the blockhash.
     pub fn with_rpc_send_config(mut self, config: RpcSendTransactionConfig) -> Self {
         self.rpc_send = config;
         self
     }
 
-    /// Configure node rebroadcast attempts for the same signed transaction. `None` leaves the
-    /// policy to the RPC provider; `Some(0)` disables node rebroadcasts.
+    /// Configure RPC node rebroadcasts of the same signed transaction.
+    /// `None` uses the provider's policy. `Some(0)` disables rebroadcasts.
     pub fn with_max_retries(mut self, max_retries: Option<usize>) -> Self {
         self.rpc_send.max_retries = max_retries;
         self

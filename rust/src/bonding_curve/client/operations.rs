@@ -42,6 +42,7 @@ impl LastBuyClient {
     }
 
     /// Launch a mint. `user` is the curve creator and both user and mint must sign.
+    /// The mint must satisfy `WSOL_ID < mint`.
     pub async fn launch(
         &self,
         user: &(dyn Signer + Sync),
@@ -163,7 +164,6 @@ impl LastBuyClient {
             .await
     }
 
-    /// Fund migration for the curve.
     pub async fn fund_migration(
         &self,
         user: &(dyn Signer + Sync),

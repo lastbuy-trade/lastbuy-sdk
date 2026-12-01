@@ -22,13 +22,11 @@ pub struct LastBuyClientConfig {
 }
 
 impl LastBuyClientConfig {
-    /// Replace the V1 transaction, RPC send, and confirmation settings.
     pub fn with_transaction_processor(mut self, config: TransactionProcessorConfig) -> Self {
         self.transaction_processor = config;
         self
     }
 
-    /// Return the current transaction processor settings.
     pub fn transaction_processor(&self) -> &TransactionProcessorConfig {
         &self.transaction_processor
     }
@@ -49,7 +47,7 @@ impl LastBuyClientBuilder {
         self
     }
 
-    /// Set how the RPC node rebroadcasts this same signed transaction.
+    /// Configure node rebroadcasts. See [`TransactionProcessorConfig::with_max_retries`].
     pub fn max_retries(mut self, max_retries: Option<usize>) -> Self {
         self.config.transaction_processor.rpc_send.max_retries = max_retries;
         self
@@ -79,13 +77,12 @@ impl LastBuyClientBuilder {
         self
     }
 
-    /// Replace the upstream RPC send config. Its preflight commitment also selects the blockhash.
+    /// Set RPC send behavior. Its preflight commitment also selects the blockhash.
     pub fn rpc_send_config(mut self, config: RpcSendTransactionConfig) -> Self {
         self.config.transaction_processor.rpc_send = config;
         self
     }
 
-    /// Build the client using this URL, commitment, and transaction configuration.
     pub fn build(self) -> LastBuyClient {
         let rpc = match self.request_timeout {
             Some(timeout) => {
@@ -125,7 +122,6 @@ impl LastBuyClient {
         Self::builder(url).build()
     }
 
-    /// Create a builder for a client whose RPC connection is created from a URL.
     pub fn builder(url: impl Into<String>) -> LastBuyClientBuilder {
         LastBuyClientBuilder {
             url: url.into(),
@@ -135,7 +131,6 @@ impl LastBuyClient {
         }
     }
 
-    /// Access the configured RPC client.
     pub fn rpc(&self) -> &RpcClient {
         &self.rpc
     }
