@@ -1,27 +1,24 @@
-mod common;
+//! Claim creator fees from a migrated pool using a low-level instruction.
 
-use common::*;
+use super::accounts::fetch_global_config;
+use super::rpc_connection::{ExampleResult, payer, pubkey_from_env, rpc_client};
 use lastbuy_sdk::instructions::*;
-use solana_keypair::{EncodableKey, Keypair, Signer};
-use solana_message::{v1::{Message as V1Message, TransactionConfig}, VersionedMessage};
-use solana_pubkey::{pubkey, Pubkey};
-use solana_rpc_client::nonblocking::rpc_client::RpcClient;
+use solana_keypair::Signer;
+use solana_message::{
+    VersionedMessage,
+    v1::{Message as V1Message, TransactionConfig},
+};
 use solana_transaction::versioned::VersionedTransaction;
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    dotenvy::dotenv().ok();
-    let rpc = RpcClient::new_with_commitment(
-        std::env::var("TEST_RPC_URL")?,
-        solana_rpc_client::api::config::CommitmentConfig {
-            commitment: solana_rpc_client::api::config::CommitmentLevel::Confirmed,
-        },
-    );
-    let payer = Keypair::read_from_file(std::env::var("TEST_PAYER_PATH")?)?;
+#[tokio::test]
+#[ignore = "requires a configured Solana RPC"]
+async fn claim_creator_fee() -> ExampleResult {
+    let rpc = rpc_client()?;
+    let payer = payer()?;
 
     // Example: Claim creator fee (after migration)
     // Assumes global config is initialized, curve is migrated, and accounts are funded
-    let mint: Pubkey = pubkey!("11111111111111111111111111111111"); // your mint here
+    let mint = pubkey_from_env("TEST_MIGRATED_MINT")?;
     let global_config = fetch_global_config(&rpc).await?;
 
     let fee_recipient_1 = global_config.fees.fee_recipient_1;
@@ -44,7 +41,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let tx_config = TransactionConfig::empty()
         .with_compute_unit_limit(1_400_000)
         .with_loaded_accounts_data_size_limit(64 * 1024 * 1024);
-    let message = V1Message::try_compile_with_config(&payer.pubkey(), &[ix], recent_blockhash, tx_config)?;
+    let message =
+        V1Message::try_compile_with_config(&payer.pubkey(), &[ix], recent_blockhash, tx_config)?;
     let tx = VersionedTransaction::try_new(VersionedMessage::V1(message), &[&payer])?;
     let sig = rpc.send_and_confirm_transaction(&tx).await?;
     println!("ClaimCreatorFee tx: {}", sig);

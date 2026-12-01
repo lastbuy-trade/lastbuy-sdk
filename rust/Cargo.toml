@@ -8,6 +8,7 @@ repository = "https://github.com/lastbuy-trade/lastbuy-sdk"
 readme = "README.md"
 keywords = ["solana", "anchor", "bonding-curve", "sdk", "lastbuy"]
 categories = ["api-bindings", "cryptography::cryptocurrencies"]
+autoexamples = false
 
 [dependencies]
 solana-pubkey = "4.4.0" 
@@ -85,3 +86,10 @@ solana-rpc-client = "4.3.0"
 solana-transaction = { version = "4.3.0", features = ["wincode"] }
 solana-message = "4.3.0"
 solana-keypair = "3.0.1"
+
+[[example]]
+name = "low_level"
+path = "examples/low_level/mod.rs"
+crate-type = ["lib"]
+required-features = ["accounts", "instructions"]
+test = true

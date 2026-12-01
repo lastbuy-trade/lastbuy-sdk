@@ -1,23 +1,24 @@
-mod common;
+//! Prepare and migrate an eligible curve in one V1 transaction.
 
-use common::*;
-use lastbuy_sdk::{SPL_TOKEN_2022_PROGRAM_ID, SPL_TOKEN_PROGRAM_ID, WSOL_ID, instructions::*, pda::*};
-use solana_keypair::{EncodableKey, Keypair, Signer};
-use solana_message::{v1::{Message as V1Message, TransactionConfig}, VersionedMessage};
-use solana_pubkey::{pubkey, Pubkey};
-use solana_rpc_client::nonblocking::rpc_client::RpcClient;
+use super::accounts::{fetch_curve, fetch_global_config};
+use super::rpc_connection::{ExampleResult, payer, pubkey_from_env, rpc_client};
+use lastbuy_sdk::{
+    SPL_TOKEN_2022_PROGRAM_ID, SPL_TOKEN_PROGRAM_ID, WSOL_ID, instructions::*, pda::*,
+};
+use solana_keypair::Signer;
+use solana_message::{
+    VersionedMessage,
+    v1::{Message as V1Message, TransactionConfig},
+};
+use solana_pubkey::Pubkey;
 use solana_transaction::versioned::VersionedTransaction;
+use spl_associated_token_account_interface::instruction::create_associated_token_account_idempotent;
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    dotenvy::dotenv().ok();
-    let rpc = RpcClient::new_with_commitment(
-        std::env::var("TEST_RPC_URL")?,
-        solana_rpc_client::api::config::CommitmentConfig {
-            commitment: solana_rpc_client::api::config::CommitmentLevel::Confirmed,
-        },
-    );
-    let payer = Keypair::read_from_file(std::env::var("TEST_PAYER_PATH")?)?;
+#[tokio::test]
+#[ignore = "requires a configured Solana RPC"]
+async fn migrate() -> ExampleResult {
+    let rpc = rpc_client()?;
+    let payer = payer()?;
 
     // Example: Prepare migration and migrate (both in same file)
     // IMPORTANT: prepare_migration and migrate are HEAVY instructions.
@@ -27,7 +28,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     //
     // Assumes global config is initialized, curve is graduated, and accounts are funded.
 
-    let mint: Pubkey = pubkey!("11111111111111111111111111111111"); // your mint here
+    let mint = pubkey_from_env("TEST_GRADUATED_MINT")?;
     let curve: Pubkey = derive_curve(&mint).0;
     let curve_state = fetch_curve(&rpc, &curve).await?;
     let global_config = fetch_global_config(&rpc).await?;
@@ -43,8 +44,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // create pool_creator_token_account_0 & pool_creator_token_account_1
     let pool_creator = derive_pool_creator(&migration_funder, &curve).0;
-    let ata_0_ix = create_ata_ix(&payer.pubkey(), &pool_creator, &WSOL_ID, &SPL_TOKEN_PROGRAM_ID);
-    let ata_1_ix = create_ata_ix(&payer.pubkey(), &pool_creator, &mint, &SPL_TOKEN_2022_PROGRAM_ID);
+    let ata_0_ix = create_associated_token_account_idempotent(
+        &payer.pubkey(),
+        &pool_creator,
+        &WSOL_ID,
+        &SPL_TOKEN_PROGRAM_ID,
+    );
+    let ata_1_ix = create_associated_token_account_idempotent(
+        &payer.pubkey(),
+        &pool_creator,
+        &mint,
+        &SPL_TOKEN_2022_PROGRAM_ID,
+    );
 
     // prepare_migration must be called before migrate
     let prepare_ix = PrepareMigrationInstruction::new(PrepareMigrationInstructionCtx {
@@ -71,10 +82,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_compute_unit_limit(1_400_000)
         .with_loaded_accounts_data_size_limit(64 * 1024 * 1024);
     let message = V1Message::try_compile_with_config(
-        &payer.pubkey(), 
-        &[ata_0_ix, ata_1_ix, prepare_ix, migrate_ix], 
-        recent_blockhash, 
-        tx_config
+        &payer.pubkey(),
+        &[ata_0_ix, ata_1_ix, prepare_ix, migrate_ix],
+        recent_blockhash,
+        tx_config,
     )?;
     let tx = VersionedTransaction::try_new(VersionedMessage::V1(message), &[&payer])?;
     let sig = rpc.send_and_confirm_transaction(&tx).await?;
