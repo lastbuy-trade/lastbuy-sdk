@@ -43,7 +43,7 @@ for the high-level API.
 
 ### High-level client
 
-Enable the client on a dependency pointing to this repository.
+Add the SDK with the `client` feature enabled.
 
 ```toml
 [dependencies]
@@ -199,6 +199,8 @@ TEST_PAYER_PATH=/path/to/your/keypair.json
 
 Use a cluster with the LastBuy program, V1 transaction support, and initialized global config. Transaction examples require a funded payer and fee recipients. Read-only `global_config`, `builder`, and `new_with_config` need only `TEST_RPC_URL`, while `curve` and `prize_pool` also need `TEST_MINT`. Launch workflows create their own mints. Examples do not airdrop or rewrite global configuration.
 
+`TEST_BUY_MINT`, `TEST_SELL_MINT`, and `TEST_FUND_MIGRATION_MINT` are used by low-level examples. Their high-level counterparts launch fresh mints.
+
 | Input | Required state |
 | --- | --- |
 | `TEST_BUY_MINT` | Active curve with enough remaining buy headroom for the example's 0.01 SOL input. |
@@ -222,7 +224,7 @@ cargo test --example low_level -- --ignored --exact buy_exact::buy_exact
 cargo test --features client --example high_level -- --ignored --exact buy_exact::buy_exact
 ```
 
-All live examples are ignored by default, so ordinary `cargo test` does not contact an RPC. These examples submit real transactions and can mutate on-chain state.
+All live examples are ignored by default, so ordinary `cargo test` does not contact an RPC. The transaction examples can mutate on-chain state.
 
 ## License
 Apache-2.0
