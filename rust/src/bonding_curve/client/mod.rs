@@ -1,9 +1,18 @@
 //! Async RPC helpers and high-level V1 transaction workflows.
+use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
 use solana_rpc_client::nonblocking::rpc_client::RpcClient;
+use solana_signature::Signature;
+use solana_signer::Signer;
+
+use crate::error::SdkResult;
 
 mod accounts;
 mod config;
-mod operations;
+mod launch;
+mod migration;
+mod prize;
+mod trade;
 mod transaction;
 
 pub use crate::error::ClientError;
@@ -42,5 +51,16 @@ impl LastBuyClient {
 
     pub fn rpc(&self) -> &RpcClient {
         &self.rpc
+    }
+
+    async fn submit_instructions(
+        &self,
+        payer: Pubkey,
+        instructions: &[Instruction],
+        signers: &[&(dyn Signer + Sync)],
+    ) -> SdkResult<Signature> {
+        self.processor
+            .process(&self.rpc, payer, instructions, signers)
+            .await
     }
 }
