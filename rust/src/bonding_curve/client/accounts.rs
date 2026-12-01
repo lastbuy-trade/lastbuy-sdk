@@ -36,11 +36,11 @@ async fn read_account<T: BorshDeserialize + Discriminator>(
     let account: UiAccount = response
         .value
         .ok_or(ClientError::AccountNotFound { address })?;
-    
+
     let account = account
         .to_account()
         .ok_or(ClientError::InvalidRpcAccountData { address })?;
-    
+
     if account.owner != PROGRAM_ID {
         return Err(ClientError::InvalidOwner {
             address,
@@ -49,16 +49,16 @@ async fn read_account<T: BorshDeserialize + Discriminator>(
         }
         .into());
     }
-    
+
     let (discriminator, mut payload) = account
         .data
         .split_at_checked(ANCHOR_DISCRIMINATOR_SIZE)
         .ok_or(ClientError::InvalidDiscriminator { address })?;
-    
+
     if discriminator != T::DISCRIMINATOR {
         return Err(ClientError::InvalidDiscriminator { address }.into());
     }
-    
+
     T::deserialize(&mut payload)
         .map_err(|source| ClientError::InvalidAccountData { address, source })
         .map_err(Into::into)
@@ -80,7 +80,7 @@ impl LastBuyClient {
     /// Fetch and validate a mint's prize pool account.
     pub async fn prize_pool(&self, mint: &Pubkey) -> SdkResult<PrizePool> {
         let curve = derive_curve(mint).0;
-        let prize_pool = derive_prize_pool(&curve).0; 
+        let prize_pool = derive_prize_pool(&curve).0;
         read_account(&self.rpc, prize_pool).await
     }
 

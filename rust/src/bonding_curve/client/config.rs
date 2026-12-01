@@ -1,0 +1,116 @@
+use std::time::Duration;
+
+use solana_message::v1::TransactionConfig;
+use solana_rpc_client::{
+    api::config::{CommitmentConfig, RpcSendTransactionConfig},
+    nonblocking::rpc_client::RpcClient,
+};
+
+use super::{ConfirmationConfig, LastBuyClient, TransactionProcessorConfig};
+
+/// Settings owned by the client for V1 compilation, RPC submission, and confirmation.
+#[derive(Clone, Debug, Default)]
+pub struct LastBuyClientConfig {
+    transaction_processor: TransactionProcessorConfig,
+}
+
+impl LastBuyClientConfig {
+    pub fn with_transaction_processor(mut self, config: TransactionProcessorConfig) -> Self {
+        self.transaction_processor = config;
+        self
+    }
+
+    pub fn transaction_processor(&self) -> &TransactionProcessorConfig {
+        &self.transaction_processor
+    }
+
+    pub(super) fn into_transaction_processor(self) -> TransactionProcessorConfig {
+        self.transaction_processor
+    }
+}
+
+/// Builder for a client that creates its RPC connection from a URL.
+pub struct LastBuyClientBuilder {
+    url: String,
+    commitment: CommitmentConfig,
+    config: LastBuyClientConfig,
+    request_timeout: Option<Duration>,
+}
+
+impl LastBuyClientBuilder {
+    /// Set the RPC commitment for account reads and default sending and confirmation.
+    pub fn commitment(mut self, commitment: CommitmentConfig) -> Self {
+        self.commitment = commitment;
+        self
+    }
+
+    /// Configure node rebroadcasts.
+    pub fn max_retries(mut self, max_retries: Option<usize>) -> Self {
+        self.config.transaction_processor = self
+            .config
+            .transaction_processor
+            .with_max_retries(max_retries);
+        self
+    }
+
+    /// Set the HTTP timeout for RPC requests made by the created client.
+    pub fn request_timeout(mut self, timeout: Duration) -> Self {
+        self.request_timeout = Some(timeout);
+        self
+    }
+
+    /// Use the supplied confirmation settings.
+    pub fn confirmation(mut self, confirmation: ConfirmationConfig) -> Self {
+        self.config.transaction_processor = self
+            .config
+            .transaction_processor
+            .with_confirmation(confirmation);
+        self
+    }
+
+    /// Return the RPC-accepted signature without confirmation requests.
+    pub fn without_confirmation(mut self) -> Self {
+        self.config.transaction_processor =
+            self.config.transaction_processor.without_confirmation();
+        self
+    }
+
+    /// Set the upstream V1 message transaction config.
+    pub fn v1_transaction_config(mut self, config: TransactionConfig) -> Self {
+        self.config.transaction_processor = self
+            .config
+            .transaction_processor
+            .with_v1_transaction_config(config);
+        self
+    }
+
+    /// Set RPC send behavior. Its preflight commitment also selects the blockhash.
+    pub fn rpc_send_config(mut self, config: RpcSendTransactionConfig) -> Self {
+        self.config.transaction_processor = self
+            .config
+            .transaction_processor
+            .with_rpc_send_config(config);
+        self
+    }
+
+    pub fn build(self) -> LastBuyClient {
+        let rpc = match self.request_timeout {
+            Some(timeout) => {
+                RpcClient::new_with_timeout_and_commitment(self.url, timeout, self.commitment)
+            }
+            None => RpcClient::new_with_commitment(self.url, self.commitment),
+        };
+        LastBuyClient::new_with_config(rpc, self.config)
+    }
+}
+
+impl LastBuyClient {
+    pub fn builder(url: impl Into<String>) -> LastBuyClientBuilder {
+        LastBuyClientBuilder {
+            url: url.into(),
+            commitment: CommitmentConfig::confirmed(),
+            config: LastBuyClientConfig::default(),
+            request_timeout: None,
+        }
+    }
+}
