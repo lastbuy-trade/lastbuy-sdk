@@ -195,6 +195,27 @@ impl LastBuyClient {
             .await
     }
 
+    /// Define the canonical winner if needed, then claim the prize atomically.
+    /// The signer must be eligible to claim. If the claim fails, the definition is rolled back.
+    pub async fn define_winner_and_claim_prize_idempotent(
+        &self,
+        user: &(dyn Signer + Sync),
+        mint: Pubkey,
+    ) -> SdkResult<Signature> {
+        let user_key = user.try_pubkey().map_err(ClientError::from)?;
+        let define = DefineWinnerIdempotentInstruction::new(DefineWinnerIdempotentInstructionCtx {
+            user: user_key,
+            mint,
+        });
+        let claim = ClaimPrizeIdempotentInstruction::new(ClaimPrizeIdempotentInstructionCtx {
+            user: user_key,
+            mint,
+        });
+        self.processor
+            .process(&self.rpc, user_key, &[define, claim], &[user])
+            .await
+    }
+
     /// Claim the prize if it has not already been claimed.
     pub async fn claim_prize_idempotent(
         &self,
