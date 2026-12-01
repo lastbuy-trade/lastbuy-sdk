@@ -134,6 +134,27 @@ pub enum ClientError {
     
     #[error("signed transaction contained no signature")]
     MissingSignature,
+
+    #[error("percentage basis points must be between 1 and {max}; received {received}")]
+    InvalidSellPercentage { received: u16, max: u16 },
+
+    #[error("token account {address} balance {balance} could not be parsed as u64")]
+    InvalidTokenBalance {
+        address: Pubkey,
+        balance: String,
+        #[source]
+        source: std::num::ParseIntError,
+    },
+
+    #[error("sale amount rounds down to zero tokens")]
+    ZeroSellAmount,
+
+    #[error("could not build Token-2022 close-account instruction for {address}")]
+    CloseTokenAccount {
+        address: Pubkey,
+        #[source]
+        source: Box<dyn std::error::Error + Send + Sync>,
+    },
 }
 
 pub type SdkResult<T> = Result<T, SdkError>;

@@ -23,6 +23,7 @@ solana-signature = { version = "3.6.0", optional = true }
 tokio = { version = "1.54.1", features = ["time"], optional = true }
 solana-transaction-status-client-types = { version = "4.3.0", optional = true }
 solana-keypair = { version = "3.0.1", optional = true }
+spl-token-2022-interface = { version = "3.1.2", optional = true }
 
 [features]
 default = ["full"]
@@ -49,6 +50,7 @@ client = [
     "dep:tokio",
     "dep:solana-transaction-status-client-types",
     "dep:solana-keypair",
+    "dep:spl-token-2022-interface",
 ]
 
 # includes `admin` ixs
