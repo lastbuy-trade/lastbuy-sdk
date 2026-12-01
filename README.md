@@ -6,7 +6,7 @@ Multi-language SDK for the LastBuy bonding curve program on Solana.
 
 | Package | Language | Status | Description |
 | --- | --- | --- | --- |
-| [`rust/`](./rust) | Rust | Available (`0.3.1`) | Low-level SDK: instruction builders, PDA derivation, account/event types, discriminators, and constants. |
+| [`rust/`](./rust) | Rust | Available (`0.4.0`) | Instruction builders, PDA derivation, account and event types, and trade quotes. Optional async `LastBuyClient` for account reads and V1 transactions (`client` feature). |
 | [`typescript/`](./typescript) | TypeScript | In progress | TypeScript client for interacting with the LastBuy bonding curve program. |
 
 ## Program

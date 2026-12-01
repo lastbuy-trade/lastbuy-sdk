@@ -17,7 +17,7 @@ The default features include the low-level API and quote helpers.
 
 ```toml
 [dependencies]
-lastbuy-sdk = "0.3.1"
+lastbuy-sdk = "0.4.0"
 ```
 
 Set `default-features = false` to select individual features. Enable `client`
@@ -47,7 +47,7 @@ Enable the client on a dependency pointing to this repository.
 
 ```toml
 [dependencies]
-lastbuy-sdk = { path = "../lastbuy-sdk/rust", default-features = false, features = ["client"] }
+lastbuy-sdk = { version = "0.4.0", default-features = false, features = ["client"] }
 solana-keypair = "3.0.1"
 solana-pubkey = "4.4.0"
 ```
