@@ -1,162 +1,141 @@
 # lastbuy-sdk
 
-Low-level Rust SDK for the LastBuy bonding curve program on Solana.
+Rust SDK for the LastBuy bonding curve program on Solana.
 
-This crate provides instruction builders, PDA derivation helpers, account/event types, discriminators, constants, error types, and integer math for trading on the LastBuy bonding curve.
+- Use the **low-level API** to build instructions, derive PDAs, decode accounts
+  and events, or quote trades.
+- Enable **`client`** to use `LastBuyClient` for async account reads and V1
+  transactions. It resolves the accounts needed for launches, trades, prize
+  claims, and migration. You supply the signers.
 
-The optional `client` feature adds async RPC account readers and V1 transaction
-workflows. It uses an injected nonblocking `RpcClient`; callers provide signers
-for each operation.
-
-## Program
-- Program ID: `Lbuyii1PVUvt9xToGuyUf6CQCDbdRRzzo8SsHuNYMkf` (same on mainnet-beta, devnet, and testnet)
+The SDK uses program ID `Lbuyii1PVUvt9xToGuyUf6CQCDbdRRzzo8SsHuNYMkf` on
+mainnet-beta, devnet, and testnet.
 
 ## Installation
 
-Add to your `Cargo.toml`:
+The default features include the low-level API and quote helpers.
 
 ```toml
 [dependencies]
 lastbuy-sdk = "0.3.1"
 ```
 
-By default the crate enables the `full` feature set. You can trim dependencies via feature flags:
-
-```toml
-[dependencies]
-lastbuy-sdk = { version = "0.3.1", default-features = false, features = ["instructions", "pda", "types"] }
-```
+Set `default-features = false` to select individual features. Enable `client`
+for the high-level API.
 
 ## Feature flags
 
 | Feature | What it enables |
 | --- | --- |
 | `full` (default) | `events`, `parse-events`, `accounts`, `instructions`, `pda`, `error`, `math` |
-| `instructions` | Instruction builders (`buy_exact`, `sell_exact`, `launch`, etc.), requires `pda`, `types`, `error` |
-| `accounts` | Borsh types for decoding account data (`CurveState`, `GlobalConfig`, `PrizePool`, `PoolCreatorState`) |
-| `events` | Anchor event types and discriminators |
-| `parse-events` | Event instruction parsing, requires `events`, `error` |
-| `types` | Shared types (`FeeConfig`, `ProtocolConfig`, `AdminConfig`, `RaydiumConfig`, `CurveStatus`) |
-| `pda` | PDA derivation helpers for all program PDAs |
+| `client` | `LastBuyClient` for async RPC reads and V1 transactions. Enables `accounts` and `instructions`. |
+| `instructions` | Instruction builders. Enables `pda`, `types`, and `error`. |
+| `accounts` | Borsh account types. Enables `types`. |
+| `events` | Anchor event types |
+| `parse-events` | Event instruction parsing. Enables `events` and `error`. |
+| `types` | Shared configuration and curve status types |
+| `pda` | Program address derivation |
 | `error` | `SdkError` / `SdkResult` |
-| `math` | Integer trade quotes, swap fees, curve metrics, and `MathError`. Enables `error`. |
-| `dev` | Admin-only instructions (enabled additionally when needed) |
-| `client` | Async RPC readers and V1 transaction workflows. Enables `accounts` and `instructions`; excluded from `full` and the default feature set. |
+| `math` | Integer quotes, swap fees, price, market cap, and buy limits. Enables `error`. |
+| `dev` | Admin instruction builders. Enables `instructions`. |
 
 ## Usage
 
-### Derive PDAs
-```rust
-use lastbuy_sdk::{derive_curve, derive_global_config};
-use solana_pubkey::Pubkey;
+### High-level client
 
-let mint = Pubkey::new_unique();
-let (curve, _bump) = derive_curve(&mint);
-let (global_config, _bump) = derive_global_config();
-```
-
-### Build a `buy_exact` instruction
-```rust
-use lastbuy_sdk::{
-    BuyExactInstruction, BuyExactInstructionCtx, BuyExactInstructionArgs,
-};
-use solana_pubkey::Pubkey;
-
-let ctx = BuyExactInstructionCtx {
-    user: user_pubkey,
-    // curve creator can be fetched from `curve` PDA
-    creator: curve_creator_pubkey,
-    mint: mint_pubkey,
-    // fee recipients can be fetched from `global_config` PDA
-    fee_recipient_1: fee1_pubkey,
-    fee_recipient_2: fee2_pubkey,
-};
-let args = BuyExactInstructionArgs {
-    sol_in: 1_000_000_000,      // 1 SOL
-    min_tokens_out: 1,          // slippage protection
-};
-let ix = BuyExactInstruction::new(ctx, args)?;
-```
-
-### Submit transactions with the client feature
+Enable the client on a dependency pointing to this repository.
 
 ```toml
 [dependencies]
 lastbuy-sdk = { path = "../lastbuy-sdk/rust", default-features = false, features = ["client"] }
 solana-keypair = "3.0.1"
 solana-pubkey = "4.4.0"
-solana-rpc-client = "4.3.0"
 ```
 
 ```rust,no_run
-use lastbuy_sdk::{
-    client::{ConfirmationConfig, LastBuyClient, LastBuyClientConfig, TransactionProcessorConfig},
-    instructions::BuyExactInstructionArgs,
-};
+use lastbuy_sdk::{LastBuyClient, SdkResult, instructions::BuyExactInstructionArgs};
 use solana_keypair::Keypair;
 use solana_pubkey::Pubkey;
-use solana_rpc_client::{
-    api::config::CommitmentConfig,
-    nonblocking::rpc_client::RpcClient,
-};
-use std::time::Duration;
 
-async fn trade(url: String, payer: &Keypair, mint: Pubkey) -> Result<(), Box<dyn std::error::Error>> {
-    let client = LastBuyClient::builder(url)
-        .commitment(CommitmentConfig::confirmed())
-        .request_timeout(Duration::from_secs(30))
-        .max_retries(Some(5))
-        .confirmation(
-            ConfirmationConfig::new(Duration::from_secs(60), Duration::from_millis(500))?
-                .with_commitment(CommitmentConfig::finalized()),
-        )
-        .build();
-
-    client.buy_exact(payer, mint, BuyExactInstructionArgs {
-        sol_in: 1_000_000_000,
-        min_tokens_out: 1,
-    }).await?;
-    
-    Ok(())
-}
-
-async fn send_without_waiting(rpc: RpcClient, payer: &Keypair, mint: Pubkey) -> Result<(), Box<dyn std::error::Error>> {
-    let config = LastBuyClientConfig::default().with_transaction_processor(
-        TransactionProcessorConfig::default().without_confirmation(),
-    );
-    
-    let client = LastBuyClient::new_with_config(rpc, config);
-    
+async fn buy(
+    rpc_url: &str,
+    payer: &Keypair,
+    mint: Pubkey,
+    sol_in: u64,
+    min_tokens_out: u64,
+) -> SdkResult<()> {
+    let client = LastBuyClient::from_url(rpc_url);
     let signature = client
-        .buy_exact(payer, mint, BuyExactInstructionArgs { sol_in: 1_000_000_000, min_tokens_out: 1 })
+        .buy_exact(
+            payer,
+            mint,
+            BuyExactInstructionArgs {
+                sol_in,
+                min_tokens_out,
+            },
+        )
         .await?;
-    
-    println!("RPC accepted transaction: {signature}");
-    
+
+    println!("Confirmed transaction: {signature}");
     Ok(())
 }
 ```
 
-`LastBuyClient::from_url(url)` defaults to confirmed commitment and waits up to
-60 seconds for confirmation. Use `without_confirmation()` to return on RPC
-acceptance. Launch requires `WSOL_ID` to sort before the new mint's public key.
+`from_url` uses confirmed commitment and waits up to 60 seconds for transaction
+confirmation. Use `LastBuyClient::new` to supply an existing nonblocking
+`RpcClient`. The builder can override confirmation settings or return after RPC
+acceptance with `without_confirmation()`. [Builder example](./examples/high_level/builder.rs)
+[Injected RPC example](./examples/high_level/new_with_config.rs)
 
-For a generated mint, `client.launch_with_generated_mint(user, launch_args,
-LaunchMode::Plain).await?` returns the transaction signature. If you need the mint
-address before submission, call `generate_mint_keypair()` and pass the returned
-keypair to `client.launch(user, &mint_keypair, launch_args).await?`.
+For launches, use `generate_mint_keypair()` and `launch` when you need the mint
+address before submission. `launch_with_generated_mint` generates the keypair
+internally and returns the transaction signature. [Explicit mint example](./examples/high_level/launch.rs)
+[Generated mint example](./examples/high_level/launch_with_generated_mint.rs)
 
-### Access account discriminators/layout constants
+### Low-level instructions
+
+Derive account addresses with `derive_curve(&mint)` and
+`derive_global_config()`. The instruction builder below uses the decoded
+`CurveState` and `GlobalConfig`. Add `solana-instruction` and `solana-pubkey` as
+direct dependencies when using their types.
+
 ```rust
-use lastbuy_sdk::constants::{CURVE_STATE_DISCRIMINATOR, BUY_EXACT_SIZE};
+use lastbuy_sdk::{
+    SdkResult,
+    accounts::{CurveState, GlobalConfig},
+    instructions::{BuyExactInstruction, BuyExactInstructionArgs, BuyExactInstructionCtx},
+};
+use solana_instruction::Instruction;
+use solana_pubkey::Pubkey;
+
+fn build_buy(
+    user: Pubkey,
+    curve: &CurveState,
+    global: &GlobalConfig,
+    args: BuyExactInstructionArgs,
+) -> SdkResult<Instruction> {
+    BuyExactInstruction::new(
+        BuyExactInstructionCtx {
+            user,
+            creator: curve.creator,
+            mint: curve.mint,
+            fee_recipient_1: global.fees.fee_recipient_1,
+            fee_recipient_2: global.fees.fee_recipient_2,
+        },
+        args,
+    )
+}
 ```
+
+The runnable example shows how to create the buyer's Token-2022 associated
+token account and submit the instruction in a V1 transaction. [Low-level buy example](./examples/low_level/buy_exact.rs)
 
 ### Quote trades with integer math
 
-```toml
-[dependencies]
-lastbuy-sdk = { version = "0.3.1", default-features = false, features = ["math"] }
-```
+Enable `math` if you disable default features. Quotes use lamports, token atoms,
+and fee rates in basis points. For an existing curve, use its current virtual
+reserves and the rates from `GlobalConfig.fees`. Subtract fees from the SOL input
+before quoting a buy and from `gross_sol_out` after quoting a sell.
 
 ```rust
 use lastbuy_sdk::{
@@ -182,29 +161,8 @@ fn main() -> SdkResult<()> {
 }
 ```
 
-- SOL amounts are in lamports, token amounts are in atoms, and fee rates are in
-  basis points. Pass net SOL after fees to `calculate_buy_amount_out`. For a
-  sell, subtract swap fees from the `gross_sol_out` returned by
-  `calculate_sell_amount_out`. For an existing curve, use its current virtual
-  reserves and the swap rates in the `fees` field of `GlobalConfig`.
-- `calculate_swap_fee_split` rounds each fee down separately. Set
-  `is_winner_defined` once the canonical winner is defined to split the last-buyer
-  fee between the protocol and creator. The creator receives any odd lamport.
-- `market_cap_lamports` scales by total supply in atoms. `price_lamports` gives
-  the price of one whole token and can round down to zero.
-- `max_buy_lamports` returns the largest gross input whose net amount fits the
-  remaining migration headroom. Pass the live curve's `real_reserves_sol` and
-  `migration_threshold_sol_snapshot`. At launch, use zero real reserves and the
-  `protocol.migration_threshold_sol` field of `GlobalConfig`. The instruction
-  checks trade status, reserve availability, and slippage. `MIN_SOL_IN_THRESHOLD`
-  is the minimum gross buy that can update the last buyer and timer.
-- Rust indexers can use these helpers directly. Frontend ports can use `BigInt`
-  and check overflow at the same product and output widths. The
-  [math tests](./tests/math.rs) pin launch, dust, fee, and maximum-buy cases.
-
-The `constants::program` module includes the initial reserves, token supply and
-decimals, `constraints`, and `math::FEE_DENOMINATOR`. These constants are
-available with any feature set.
+Use `max_buy_lamports` to find the largest gross buy that fits before migration.
+[Math examples and edge cases](./tests/math.rs)
 
 ## Examples
 
