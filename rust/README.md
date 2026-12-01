@@ -208,37 +208,43 @@ available with any feature set.
 
 ## Examples
 
-The [`examples/`](./examples) directory contains minimal, runnable examples that send transactions to a Solana RPC. Each example shows only the logic for that instruction and its direct dependencies.
+The [low-level examples](./examples/low_level) use direct instruction builders. The [high-level examples](./examples/high_level) use `LastBuyClient`. Each operation is a separately ignored test that performs a real RPC operation.
 
 ### Prerequisites
 
-Create a `.env` file in `rust/` with:
+From `rust/`, configure a `.env` file or export the following values.
 
 ```env
 TEST_RPC_URL=https://api.devnet.solana.com
 TEST_PAYER_PATH=/path/to/your/keypair.json
 ```
 
-Assumptions:
-- The global config is already initialized.
-- The payer and fee recipients are already funded (no airdrops).
-- Replace placeholder pubkeys in each example with values relevant to your setup.
+Use a cluster with the LastBuy program, V1 transaction support, and initialized global config. Transaction examples require a funded payer and fee recipients. Read-only `global_config`, `builder`, and `new_with_config` need only `TEST_RPC_URL`, while `curve` and `prize_pool` also need `TEST_MINT`. Launch workflows create their own mints. Examples do not airdrop or rewrite global configuration.
 
-### Running examples
+| Input | Required state |
+| --- | --- |
+| `TEST_BUY_MINT` | Active curve with enough remaining buy headroom for the example's 0.01 SOL input. |
+| `TEST_SELL_MINT` | Active curve with tokens in the payer's Token-2022 ATA. |
+| `TEST_FUND_MIGRATION_MINT` | Active curve eligible for migration funding. |
+| `TEST_GRADUATED_MINT` | Funded, graduated, unmigrated curve. Global config must point to working Raydium programs. |
+| `TEST_MIGRATED_MINT` | Migrated pool. For creator-fee claim, payer matches its recorded migration funder. |
+| `TEST_WINNER_MINT` | Active curve with elapsed winner timer and payer as last buyer/canonical winner. |
+| `TEST_PRIZE_MINT` | Defined winner is payer and prize is unclaimed. |
+| `TEST_DEFINE_AND_CLAIM_MINT` | Active curve with elapsed timer, payer as last buyer, and a claimable prize. |
+| `TEST_MINT` | Existing mint for read-only curve/prize-pool account reads. |
+
+Winner, prize, migration, and claim operations mutate state. Use dedicated fixtures and reset or replace them before rerunning a full low-level or high-level suite.
+
+### Run examples
+
+Run only one operation by filtering on its module name.
 
 ```bash
-cd rust
-cargo run --example launch
-cargo run --example buy_exact
-cargo run --example sell_exact
-cargo run --example fund_migration
-cargo run --example define_winner_idempotent
-cargo run --example claim_prize_idempotent
-cargo run --example claim_creator_fee
-cargo run --example migrate  # runs prepare_migration + migrate together
+cargo test --example low_level -- --ignored --exact buy_exact::buy_exact
+cargo test --features client --example high_level -- --ignored --exact buy_exact::buy_exact
 ```
 
-> **Note:** These examples hit a real RPC and mutate on-chain state. Use devnet and a dedicated test keypair. Admin/dev-gated instructions are not included.
+All live examples are ignored by default, so ordinary `cargo test` does not contact an RPC. These examples submit real transactions and can mutate on-chain state.
 
 ## License
 Apache-2.0
