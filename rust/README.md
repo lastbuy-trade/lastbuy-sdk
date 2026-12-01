@@ -141,6 +141,11 @@ async fn send_without_waiting(rpc: RpcClient, payer: &Keypair, mint: Pubkey) -> 
 60 seconds for confirmation. Use `without_confirmation()` to return on RPC
 acceptance. Launch requires `WSOL_ID` to sort before the new mint's public key.
 
+For a generated mint, `client.launch_with_generated_mint(user, launch_args,
+LaunchMode::Plain).await?` returns the transaction signature. If you need the mint
+address before submission, call `generate_mint_keypair()` and pass the returned
+keypair to `client.launch(user, &mint_keypair, launch_args).await?`.
+
 ### Access account discriminators/layout constants
 ```rust
 use lastbuy_sdk::constants::{CURVE_STATE_DISCRIMINATOR, BUY_EXACT_SIZE};
