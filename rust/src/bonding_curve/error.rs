@@ -1,3 +1,12 @@
+#[cfg(feature = "client")]
+use {
+    solana_message::CompileError,
+    solana_pubkey::Pubkey,
+    solana_rpc_client::api::client_error::{Error as RpcClientError, TransactionError},
+    solana_signature::Signature,
+    solana_signer::SignerError,
+};
+
 #[cfg(feature = "parse-events")]
 #[derive(Debug, thiserror::Error)]
 pub enum ParseEventError {
@@ -33,6 +42,98 @@ pub enum SdkError {
     #[cfg(feature = "math")]
     #[error(transparent)]
     Math(#[from] MathError),
+
+    #[cfg(feature = "client")]
+    #[error(transparent)]
+    Client(#[from] ClientError),
+}
+
+#[cfg(feature = "client")]
+#[derive(Debug, thiserror::Error)]
+/// Errors raised by the high-level client and transaction processor.
+pub enum ClientError {
+    #[error(transparent)]
+    Rpc(#[from] RpcClientError),
+
+    #[error(transparent)]
+    Signer(#[from] SignerError),
+    
+    #[error(transparent)]
+    Message(#[from] CompileError),
+    
+    #[error("account {address} was not found")]
+    AccountNotFound { address: Pubkey },
+    
+    #[error("account {address} is owned by {actual}, expected {expected}")]
+    InvalidOwner {
+        address: Pubkey,
+        actual: Pubkey,
+        expected: Pubkey,
+    },
+    
+    #[error("account {address} has an invalid discriminator")]
+    InvalidDiscriminator { address: Pubkey },
+    
+    #[error("account {address} data could not be decoded: {source}")]
+    InvalidAccountData {
+        address: Pubkey,
+        #[source]
+        source: std::io::Error,
+    },
+    
+    #[error("account {address} response data could not be decoded")]
+    InvalidRpcAccountData { address: Pubkey },
+    
+    #[error(
+        "transaction was accepted but no confirmation was observed before timeout: {signature}"
+    )]
+    ConfirmationTimeout { signature: Signature },
+    
+    #[error(
+        "transaction {signature} expired at block height {last_valid_block_height} (current height {current_block_height})"
+    )]
+    BlockhashExpired {
+        signature: Signature,
+        last_valid_block_height: u64,
+        current_block_height: u64,
+    },
+    
+    #[error("transaction {signature} landed with an error: {source}")]
+    TransactionFailed {
+        signature: Signature,
+        #[source]
+        source: TransactionError,
+    },
+    
+    #[error(
+        "confirmation request for {signature} returned {returned_slots} status slots; expected one"
+    )]
+    MalformedConfirmationResponse {
+        signature: Signature,
+        returned_slots: usize,
+    },
+    
+    #[error(
+        "RPC submission for locally signed transaction {signature} failed; transport failures may be ambiguous"
+    )]
+    SubmissionRpc {
+        signature: Signature,
+        #[source]
+        source: RpcClientError,
+    },
+    
+    #[error("confirmation request for submitted transaction {signature} failed")]
+    ConfirmationRpc {
+        signature: Signature,
+        #[source]
+        source: RpcClientError,
+    },
+    
+    #[error("confirmation settings require non-zero timeout and poll interval")]
+    InvalidConfirmationSettings,
+    
+    #[error("signed transaction contained no signature")]
+    MissingSignature,
 }
 
 pub type SdkResult<T> = Result<T, SdkError>;

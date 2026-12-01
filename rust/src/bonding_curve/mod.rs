@@ -14,6 +14,8 @@ pub mod types;
 pub mod error;
 #[cfg(feature = "math")]
 pub mod math;
+#[cfg(feature = "client")]
+pub mod client;
 
 pub use constants::*;
 #[cfg(feature = "accounts")]
@@ -29,3 +31,5 @@ pub use pda::*;
 pub use types::*;
 #[cfg(feature = "error")]
 pub use error::*;
+#[cfg(feature = "client")]
+pub use client::*;
