@@ -9,6 +9,7 @@ use crate::error::SdkResult;
 
 mod accounts;
 mod config;
+mod generated_mint;
 mod launch;
 mod migration;
 mod prize;
@@ -17,6 +18,8 @@ mod transaction;
 
 pub use crate::error::ClientError;
 pub use config::{LastBuyClientBuilder, LastBuyClientConfig};
+pub use generated_mint::generate_mint_keypair;
+pub use launch::LaunchMode;
 pub use transaction::{ConfirmationConfig, TransactionProcessorConfig};
 
 use transaction::TransactionProcessor;

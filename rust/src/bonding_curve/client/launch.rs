@@ -2,14 +2,14 @@ use solana_pubkey::Pubkey;
 use solana_signature::Signature;
 use solana_signer::Signer;
 
-use super::{LastBuyClient, trade::buy_instructions};
+use super::{LastBuyClient, generated_mint::generate_mint_keypair, trade::buy_instructions};
 use crate::{
     error::{ClientError, SdkResult},
     instructions::*,
 };
 
 /// Selects the atomic operations to perform when launching a mint.
-enum LaunchMode {
+pub enum LaunchMode {
     /// Launch the mint.
     Plain,
     /// Launch the mint and make an initial exact-SOL buy atomically.
@@ -118,6 +118,27 @@ impl LastBuyClient {
             mint_signer,
             launch_args,
             LaunchMode::WithBuyAndFundMigration(buy_args),
+        )
+        .await
+    }
+
+    /// Generate a qualifying mint locally and launch it in one V1 transaction.
+    pub async fn launch_with_generated_mint(
+        &self,
+        user: &(dyn Signer + Sync),
+        launch_args: LaunchInstructionArgs,
+        mode: LaunchMode,
+    ) -> SdkResult<Signature> {
+        let mint_signer = generate_mint_keypair();
+        let mint = mint_signer.pubkey();
+        let user_key = user.try_pubkey().map_err(ClientError::from)?;
+        self.launch_in_mode(
+            user_key, 
+            mint, 
+            user, 
+            &mint_signer, 
+            launch_args, 
+            mode
         )
         .await
     }
