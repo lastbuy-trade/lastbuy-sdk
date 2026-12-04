@@ -12,8 +12,6 @@ use solana_pubkey::Pubkey;
 use solana_transaction::versioned::VersionedTransaction;
 use spl_associated_token_account_interface::instruction::create_associated_token_account_idempotent;
 
-const BUY_SOL_LAMPORTS: u64 = 10_000_000;
-
 #[tokio::test]
 #[ignore = "requires a configured Solana RPC"]
 async fn buy_exact() -> ExampleResult {
@@ -47,7 +45,7 @@ async fn buy_exact() -> ExampleResult {
             fee_recipient_2,
         },
         BuyExactInstructionArgs {
-            sol_in: BUY_SOL_LAMPORTS, // 0.01 SOL
+            sol_in: MIN_SOL_IN_THRESHOLD,
             min_tokens_out: 0,
         },
     )?;

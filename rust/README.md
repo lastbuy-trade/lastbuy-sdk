@@ -203,7 +203,7 @@ Use a cluster with the LastBuy program, V1 transaction support, and initialized 
 
 | Input | Required state |
 | --- | --- |
-| `TEST_BUY_MINT` | Active curve with enough remaining buy headroom for the example's 0.01 SOL input. |
+| `TEST_BUY_MINT` | Active curve with enough remaining buy headroom for `MIN_SOL_IN_THRESHOLD` lamports. |
 | `TEST_SELL_MINT` | Active curve with tokens in the payer's Token-2022 ATA. |
 | `TEST_FUND_MIGRATION_MINT` | Active curve eligible for migration funding. |
 | `TEST_GRADUATED_MINT` | Funded, graduated, unmigrated curve. Global config must point to working Raydium programs. |

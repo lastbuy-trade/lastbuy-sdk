@@ -3,7 +3,7 @@
 use super::rpc_connection::{ExampleResult, payer, rpc_client};
 use lastbuy_sdk::{
     LastBuyClient,
-    constants::SPL_TOKEN_2022_PROGRAM_ID,
+    constants::{MIN_SOL_IN_THRESHOLD, SPL_TOKEN_2022_PROGRAM_ID},
     generate_mint_keypair,
     instructions::{BuyExactInstructionArgs, LaunchInstructionArgs},
     types::CurveStatus,
@@ -12,8 +12,6 @@ use solana_keypair::Keypair;
 use solana_pubkey::Pubkey;
 use solana_signer::Signer;
 use spl_associated_token_account_interface::address::get_associated_token_address_with_program_id;
-
-pub(super) const BUY_LAMPORTS: u64 = 10_000_000;
 
 pub(super) struct TradingFixture {
     pub client: LastBuyClient,
@@ -51,7 +49,7 @@ pub(super) async fn launch_and_buy() -> ExampleResult<TradingFixture> {
                 token_uri: "https://example.invalid/high-level-trading.json".into(),
             },
             BuyExactInstructionArgs {
-                sol_in: BUY_LAMPORTS,
+                sol_in: MIN_SOL_IN_THRESHOLD,
                 min_tokens_out: 1,
             },
         )

@@ -3,9 +3,10 @@
 //! migration coverage amount (`raydium_cpmm_migration_coverage_sol`).
 
 use super::rpc_connection::{ExampleResult, payer, rpc_client};
-use super::trading_fixture::BUY_LAMPORTS;
 use lastbuy_sdk::{
-    LastBuyClient, generate_mint_keypair,
+    LastBuyClient,
+    constants::MIN_SOL_IN_THRESHOLD,
+    generate_mint_keypair,
     instructions::{BuyExactInstructionArgs, LaunchInstructionArgs},
 };
 use solana_signer::Signer;
@@ -30,7 +31,7 @@ async fn launch_with_buy_and_fund_migration() -> ExampleResult {
                 token_uri: "https://example.invalid/high-level-funded-launch.json".into(),
             },
             BuyExactInstructionArgs {
-                sol_in: BUY_LAMPORTS,
+                sol_in: MIN_SOL_IN_THRESHOLD,
                 min_tokens_out: 1,
             },
         )

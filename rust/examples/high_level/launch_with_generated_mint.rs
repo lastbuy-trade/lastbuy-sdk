@@ -1,10 +1,10 @@
 //! Launch locally generated qualifying mints in plain, buy, and buy-plus-funding modes.
 
 use super::rpc_connection::{ExampleResult, payer, rpc_client};
-use super::trading_fixture::BUY_LAMPORTS;
 use lastbuy_sdk::{
     LastBuyClient,
     client::LaunchMode,
+    constants::MIN_SOL_IN_THRESHOLD,
     instructions::{BuyExactInstructionArgs, LaunchInstructionArgs},
 };
 
@@ -17,11 +17,11 @@ async fn launch_with_generated_mint() -> ExampleResult {
     let modes = [
         LaunchMode::Plain,
         LaunchMode::WithBuy(BuyExactInstructionArgs {
-            sol_in: BUY_LAMPORTS,
+            sol_in: MIN_SOL_IN_THRESHOLD,
             min_tokens_out: 1,
         }),
         LaunchMode::WithBuyAndFundMigration(BuyExactInstructionArgs {
-            sol_in: BUY_LAMPORTS,
+            sol_in: MIN_SOL_IN_THRESHOLD,
             min_tokens_out: 1,
         }),
     ];

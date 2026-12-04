@@ -1,10 +1,9 @@
 //! Buy an exact SOL amount from a fresh curve and verify the resulting Token-2022 balance.
 
 use super::rpc_connection::{ExampleResult, payer, rpc_client};
-use super::trading_fixture::BUY_LAMPORTS;
 use lastbuy_sdk::{
     LastBuyClient,
-    constants::{SPL_TOKEN_2022_PROGRAM_ID, WSOL_ID},
+    constants::{MIN_SOL_IN_THRESHOLD, SPL_TOKEN_2022_PROGRAM_ID, WSOL_ID},
     generate_mint_keypair,
     instructions::{BuyExactInstructionArgs, LaunchInstructionArgs},
 };
@@ -37,7 +36,7 @@ async fn buy_exact() -> ExampleResult {
             &user,
             mint_key,
             BuyExactInstructionArgs {
-                sol_in: BUY_LAMPORTS,
+                sol_in: MIN_SOL_IN_THRESHOLD,
                 min_tokens_out: 1,
             },
         )
