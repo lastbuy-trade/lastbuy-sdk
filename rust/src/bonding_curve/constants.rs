@@ -348,8 +348,10 @@ pub mod program {
     pub const INITIAL_VIRTUAL_TOKEN_RESERVES: u64 = 1_088_900_000_000_000;
 
     pub mod constraints {
-        /// Minimum gross buy in lamports that can update the last buyer and timer
-        pub const MIN_SOL_IN_THRESHOLD: u64 = 1_000_000;
+        /// Minimum gross buy (0.01 SOL in lamports) that can replace the last buyer
+        /// and reset the timer before a canonical winner is defined.
+        /// Smaller buys can still trigger hold record, timer expiry, and graduation checks.
+        pub const MIN_SOL_IN_THRESHOLD: u64 = 10_000_000;
 
         pub const MAX_TOKEN_NAME_LEN: usize = 64;
         pub const MAX_TOKEN_SYMBOL_LEN: usize = 20;

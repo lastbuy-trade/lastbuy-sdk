@@ -6,7 +6,7 @@ fn test_protocol_constants() {
     assert_eq!(program::TOKEN_DECIMALS, 6);
     assert_eq!(program::INITIAL_VIRTUAL_SOL_RESERVES, 20_000_000_000);
     assert_eq!(program::INITIAL_VIRTUAL_TOKEN_RESERVES, 1_088_900_000_000_000);
-    assert_eq!(program::constraints::MIN_SOL_IN_THRESHOLD, 1_000_000);
+    assert_eq!(program::constraints::MIN_SOL_IN_THRESHOLD, 10_000_000);
     assert_eq!(program::constraints::MAX_TOKEN_NAME_LEN, 64);
     assert_eq!(program::constraints::MAX_TOKEN_SYMBOL_LEN, 20);
     assert_eq!(program::constraints::MAX_TOKEN_URI_LEN, 200);
