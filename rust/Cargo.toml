@@ -1,6 +1,6 @@
 [package]
 name = "lastbuy-sdk"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 description = "Rust SDK for the LastBuy bonding curve on Solana with instruction builders, trade quotes, and an optional async RPC client."
 license = "Apache-2.0"
