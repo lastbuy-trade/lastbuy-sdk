@@ -39,7 +39,6 @@ const TEST_PROTOCOL_VERSION: u8 = 1;
 const TEST_LAST_BUY_TIMER_SECS: i64 = 0;
 const TEST_MIGRATION_THRESHOLD_SOL: u64 = 1_000_000_000; // 1 SOL
 const TEST_RAYDIUM_CPMM_MIGRATION_COVERAGE_SOL: u64 = 200_000_000; // 0.2 SOL
-const TEST_BUY_SOL: u64 = 10_000_000; // 0.01 SOL
 
 // https://github.com/raydium-io/raydium-sdk-V2/blob/master/src/common/programId.ts
 // mainnet
@@ -686,7 +685,7 @@ async fn test_buy_exact() -> Result<(), Box<dyn std::error::Error>> {
     )
     .await?;
 
-    buy(&env, &fixture, TEST_BUY_SOL, 0).await?;
+    buy(&env, &fixture, MIN_SOL_IN_THRESHOLD, 0).await?;
 
     let curve = fetch_curve(&env, &fixture.curve).await?;
     assert!(curve.real_reserves_sol > 0);
@@ -714,7 +713,7 @@ async fn test_sell_exact() -> Result<(), Box<dyn std::error::Error>> {
     )
     .await?;
 
-    buy(&env, &fixture, TEST_BUY_SOL, 0).await?;
+    buy(&env, &fixture, MIN_SOL_IN_THRESHOLD, 0).await?;
 
     let ata = spl_associated_token_account_interface::address::get_associated_token_address_with_program_id(
         &env.payer_pubkey(), 
@@ -776,7 +775,7 @@ async fn test_define_winner_idempotent() -> Result<(), Box<dyn std::error::Error
     )
     .await?;
 
-    buy(&env, &fixture, TEST_BUY_SOL, 0).await?;
+    buy(&env, &fixture, MIN_SOL_IN_THRESHOLD, 0).await?;
     define_winner(&env, &fixture).await?;
 
     let curve = fetch_curve(&env, &fixture.curve).await?;
@@ -795,7 +794,8 @@ async fn test_claim_prize_idempotent() -> Result<(), Box<dyn std::error::Error>>
     let env = TestEnv::new().await?;
     env.ensure_funded(2_000_000_000).await?;
 
-    ensure_global_config(&env, TestParams::standard()).await?;
+    let params = TestParams::standard();
+    ensure_global_config(&env, params).await?;
 
     let fixture = launch_curve(&env).await?;
 
@@ -807,14 +807,16 @@ async fn test_claim_prize_idempotent() -> Result<(), Box<dyn std::error::Error>>
     )
     .await?;
 
-    buy(&env, &fixture, TEST_BUY_SOL, 0).await?;
+    buy(&env, &fixture, MIN_SOL_IN_THRESHOLD, 0).await?;
     define_winner(&env, &fixture).await?;
     claim_prize(&env, &fixture).await?;
 
     let prize_pool = fetch_prize_pool(&env, &fixture.prize_pool).await?;
     assert!(prize_pool.is_claimed);
     // no longer decrement `amount_sol` on claim to be able to check prize amount onchain anytime (even if it was claimed) 
-    assert_eq!(prize_pool.amount_sol, 70000);
+    let expected_prize =
+        MIN_SOL_IN_THRESHOLD * u64::from(params.last_buyer_fee_bps) / u64::from(FEE_DENOMINATOR);
+    assert_eq!(prize_pool.amount_sol, expected_prize);
 
     Ok(())
 }
