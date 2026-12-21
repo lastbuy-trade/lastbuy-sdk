@@ -8,18 +8,20 @@ use spl_associated_token_account_interface::address::get_associated_token_addres
 pub struct LaunchInstruction;
 
 pub struct LaunchInstructionCtx {
-    /// is_signer: true
+    /// Creator and signer. Funds the registry entry on the first launch of a pair.
     pub user: Pubkey,
-    /// is_signer: true
-    /// 
-    /// arbitrary account 
+    /// New mint signer whose public key sorts after `WSOL_ID`.
     pub mint: Pubkey
 }
 
-#[derive(Debug, borsh::BorshSerialize)]
+/// Display metadata is serialized unchanged. The registry uses a normalized copy.
+#[derive(Debug, BorshSerialize)]
 pub struct LaunchInstructionArgs {
+    /// Up to 64 UTF-8 bytes. Blank names, control and invisible characters are rejected.
     pub token_name: String,
+    /// Up to 20 UTF-8 bytes. ASCII digits and letters from one of Latin, Cyrillic or Han.
     pub token_symbol: String,
+    /// Up to 200 UTF-8 bytes.
     pub token_uri: String
 }
 
@@ -37,6 +39,11 @@ impl LaunchInstruction {
         args: LaunchInstructionArgs
     ) -> SdkResult<Instruction> {
         let LaunchInstructionCtx { user, mint } = ctx;
+
+        let token_registry = derive_token_registry(&args.token_name, &args.token_symbol)?.0;
+        if args.token_uri.len() > MAX_TOKEN_URI_LEN {
+            return Err(LaunchValidationError::MetadataTooLong.into());
+        }
 
         let curve = derive_curve(&mint).0;
         let prize_pool = derive_prize_pool(&curve).0;
@@ -71,6 +78,7 @@ impl LaunchInstruction {
             AccountMeta::new_readonly(SPL_TOKEN_2022_PROGRAM_ID, false),
             AccountMeta::new_readonly(SPL_ATA_PROGRAM_ID, false),
             AccountMeta::new_readonly(SYSTEM_PROGRAM_ID, false),
+            AccountMeta::new(token_registry, false),
             AccountMeta::new_readonly(event_authority, false),
             AccountMeta::new_readonly(PROGRAM_ID, false),
         ]);

@@ -137,3 +137,79 @@ mod pda {
         }
     }
 }
+
+#[cfg(feature = "instructions")]
+mod launch {
+    use lastbuy_sdk::{
+        ANCHOR_DISCRIMINATOR_SIZE, AccountCounts, LaunchInstruction, LaunchInstructionArgs,
+        LaunchInstructionCtx, LaunchValidationError, MAX_TOKEN_URI_LEN, PROGRAM_ID,
+        SYSTEM_PROGRAM_ID, SdkError, SdkResult, derive_event_authority, launch_size,
+    };
+    use solana_instruction::{AccountMeta, Instruction};
+    use solana_pubkey::{Pubkey, pubkey};
+
+    fn build(name: &str, symbol: &str, uri: &str) -> SdkResult<Instruction> {
+        LaunchInstruction::new(
+            LaunchInstructionCtx {
+                user: Pubkey::new_unique(),
+                mint: Pubkey::new_unique(),
+            },
+            LaunchInstructionArgs {
+                token_name: name.into(),
+                token_symbol: symbol.into(),
+                token_uri: uri.into(),
+            },
+        )
+    }
+
+    #[test]
+    fn inserts_writable_registry_before_event_accounts_and_keeps_display_metadata() {
+        let name = "  Луна\u{a0}  🐕 ";
+        let symbol = "dOg42";
+        let uri = "https://example.com";
+        let ix = build(name, symbol, uri).unwrap();
+        let registry = pubkey!("JA6Y55jptHZAMhSGe5Kx66QCjku7FiaLQBL3hAaHrkKM");
+        assert_eq!(ix.program_id, PROGRAM_ID);
+        assert_eq!(LaunchInstruction::TOTAL_ACCOUNTS, 13);
+        assert_eq!(ix.accounts.len(), LaunchInstruction::TOTAL_ACCOUNTS);
+        assert_eq!(
+            ix.accounts[9..],
+            [
+                AccountMeta::new_readonly(SYSTEM_PROGRAM_ID, false),
+                AccountMeta::new(registry, false),
+                AccountMeta::new_readonly(derive_event_authority().0, false),
+                AccountMeta::new_readonly(PROGRAM_ID, false),
+            ]
+        );
+        let copy = build("ЛУНА 🐕", "DOG42", "different URI").unwrap();
+        assert_eq!(ix.accounts[10], copy.accounts[10]);
+        assert_eq!(ix.data.len(), launch_size(name, symbol, uri));
+        let (discriminator, payload) = ix.data.split_at(ANCHOR_DISCRIMINATOR_SIZE);
+        assert_eq!(discriminator, [153, 241, 93, 225, 22, 69, 74, 61]);
+        assert_eq!(payload, borsh::to_vec(&(name, symbol, uri)).unwrap());
+    }
+
+    #[test]
+    fn validates_launch_metadata_in_bytes() {
+        let uri = "é".repeat(MAX_TOKEN_URI_LEN / "é".len());
+        assert!(build("Луна", "123", &uri).is_ok());
+        assert!(matches!(
+            build("Луна", "123", &format!("{uri}x")),
+            Err(SdkError::LaunchValidation(
+                LaunchValidationError::MetadataTooLong
+            ))
+        ));
+        assert!(matches!(
+            build("A\u{200b}", "DOG", &uri),
+            Err(SdkError::LaunchValidation(
+                LaunchValidationError::InvalidTokenName
+            ))
+        ));
+        assert!(matches!(
+            build("Dog", "DОG", &uri),
+            Err(SdkError::LaunchValidation(
+                LaunchValidationError::InvalidTokenSymbol
+            ))
+        ));
+    }
+}

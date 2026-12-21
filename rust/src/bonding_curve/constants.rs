@@ -317,7 +317,7 @@ pub mod account_counts {
 
     pub const INITIALIZE_GLOBAL_ACCOUNTS: usize = 5;
 
-    pub const LAUNCH_ACCOUNTS: usize = 12;
+    pub const LAUNCH_ACCOUNTS: usize = 13;
 
     pub const MIGRATE_ACCOUNTS: usize = 24;
 
