@@ -213,3 +213,35 @@ mod launch {
         ));
     }
 }
+
+#[cfg(feature = "accounts")]
+mod accounts {
+    use lastbuy_sdk::{Discriminator, TOKEN_REGISTRY_COOLDOWN_SECS, TokenRegistryEntry};
+    use solana_pubkey::Pubkey;
+
+    #[test]
+    fn registry_layout_and_cooldown_follow_the_latest_launch() {
+        assert_eq!(
+            TokenRegistryEntry::DISCRIMINATOR,
+            [197, 52, 73, 21, 191, 239, 42, 134]
+        );
+        let origin_mint = Pubkey::new_unique();
+        let day = 86_400;
+        assert_eq!(TOKEN_REGISTRY_COOLDOWN_SECS, day);
+        let entry = TokenRegistryEntry {
+            origin_mint,
+            created_at: 0,
+            last_created_at: day,
+        };
+        assert_eq!(
+            borsh::to_vec(&entry).unwrap(),
+            borsh::to_vec(&(origin_mint, 0_i64, day)).unwrap()
+        );
+        assert!(TokenRegistryEntry::default().can_launch_at(0));
+        for now in [i64::MIN, day - 1, day, 2 * day - 1] {
+            assert!(!entry.can_launch_at(now));
+        }
+        assert!(entry.can_launch_at(2 * day));
+        assert!(entry.can_launch_at(2 * day + 1));
+    }
+}

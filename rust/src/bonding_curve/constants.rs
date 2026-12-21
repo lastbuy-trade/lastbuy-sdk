@@ -63,6 +63,10 @@ pub mod discriminators {
         /// Anchor account discriminator for `PrizePool`
         pub const PRIZE_POOL_DISCRIMINATOR: [u8; ANCHOR_DISCRIMINATOR_SIZE] =
             [51, 88, 38, 85, 206, 166, 162, 156];
+
+        /// Anchor account discriminator for `TokenRegistryEntry`
+        pub const TOKEN_REGISTRY_ENTRY_DISCRIMINATOR: [u8; ANCHOR_DISCRIMINATOR_SIZE] =
+            [197, 52, 73, 21, 191, 239, 42, 134];
     }
 
     #[cfg(feature = "parse-events")]
@@ -358,6 +362,9 @@ pub mod program {
         pub const MAX_TOKEN_NAME_LEN: usize = 64;
         pub const MAX_TOKEN_SYMBOL_LEN: usize = 20;
         pub const MAX_TOKEN_URI_LEN: usize = 200;
+
+        /// Minimum time between successful launches with the same normalized name and symbol.
+        pub const TOKEN_REGISTRY_COOLDOWN_SECS: i64 = 24 * 60 * 60;
 
         /// Cap on the sum of configured swap rates and the creator fee claim rate
         pub const MAX_ALLOWED_FEE_BPS: u16 = 500;
