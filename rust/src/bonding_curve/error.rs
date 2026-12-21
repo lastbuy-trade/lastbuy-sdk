@@ -30,6 +30,21 @@ pub enum MathError {
     InsufficientOutputAmount,
 }
 
+#[cfg(feature = "pda")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum LaunchValidationError {
+    #[error("Token metadata exceeds maximum length")]
+    MetadataTooLong,
+
+    #[error("Token name is empty or contains control or invisible characters")]
+    InvalidTokenName,
+
+    #[error(
+        "Token symbol must be nonempty and use only digits 0-9 and letters from one script (Latin, Cyrillic or Han)"
+    )]
+    InvalidTokenSymbol,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum SdkError {
     #[error(transparent)]
@@ -42,6 +57,10 @@ pub enum SdkError {
     #[cfg(feature = "math")]
     #[error(transparent)]
     Math(#[from] MathError),
+
+    #[cfg(feature = "pda")]
+    #[error(transparent)]
+    LaunchValidation(#[from] LaunchValidationError),
 
     #[cfg(feature = "client")]
     #[error(transparent)]

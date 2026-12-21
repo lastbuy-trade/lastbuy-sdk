@@ -191,6 +191,8 @@ pub mod seeds {
 
     pub const MINT_AUTHORITY_SEED: &str = "mint_authority";
 
+    pub const TOKEN_REGISTRY_SEED: &str = "token_registry";
+
     pub const POOL_CREATOR_SEED: &str = "pool_creator";
 
     pub const POOL_CREATOR_STATE_SEED: &str = "pool_creator_state";
