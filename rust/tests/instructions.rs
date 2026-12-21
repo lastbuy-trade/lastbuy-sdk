@@ -1,4 +1,4 @@
-#![cfg(feature = "dev")]
+#![cfg(all(feature = "dev", feature = "accounts"))]
 
 //! End-to-end tests for every bonding curve instruction.
 //!
