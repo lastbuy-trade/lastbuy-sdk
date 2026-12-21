@@ -1,6 +1,6 @@
 #[cfg(feature = "pda")]
 mod pda {
-    use lastbuy_sdk::{derive_token_registry, token_registry_metadata_hash};
+    use lastbuy_sdk::derive_token_registry;
     use solana_pubkey::pubkey;
 
     #[test]
@@ -37,14 +37,6 @@ mod pda {
             );
         }
         assert_eq!(derive_token_registry(name, "dOg42").unwrap().1, 253);
-    }
-
-    #[test]
-    fn distinguishes_fields_and_scripts() {
-        let hash = |name, symbol| token_registry_metadata_hash(name, symbol).unwrap();
-        assert_ne!(hash("AB", "C"), hash("A", "BC"));
-        assert_ne!(hash("AB", "C"), hash("A B", "C"));
-        assert_ne!(hash("Pepe", "PEPE"), hash("Pepe", "РЕРЕ"));
     }
 }
 

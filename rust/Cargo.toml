@@ -71,8 +71,8 @@ accounts = ["types"]
 error = ["dep:thiserror"]
 # includes integer curve and fee calculations
 math = ["error"]
-# Token metadata validation and normalization
-token-metadata = ["dep:icu_properties", "error"]
+# Token metadata validation, normalization and registry hashing
+token-metadata = ["dep:icu_properties", "dep:solana-sha256-hasher", "error"]
 # includes instructions
 instructions = [
     "dep:solana-instruction",
@@ -84,7 +84,6 @@ instructions = [
 # includes pda
 pda = [
     "solana-pubkey/curve25519",
-    "dep:solana-sha256-hasher",
     "token-metadata",
 ]
 

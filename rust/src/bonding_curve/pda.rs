@@ -190,31 +190,14 @@ pub fn derive_mpl_token_metadata(nft_mint: &Pubkey) -> (Pubkey, u8) {
 
 pub mod token_registry {
     use solana_pubkey::Pubkey;
-    use solana_sha256_hasher::hashv;
 
     use super::find_this_pda;
-    use crate::{
-        constants::TOKEN_REGISTRY_SEED,
-        error::SdkResult,
-        token_metadata::normalize_name_and_symbol,
-    };
+    use crate::{constants::TOKEN_REGISTRY_SEED, error::SdkResult};
+    pub use crate::token_metadata::registry_hash as token_registry_metadata_hash;
 
     /// Derive the registry PDA from the original display name and symbol.
     pub fn derive_token_registry(token_name: &str, token_symbol: &str) -> SdkResult<(Pubkey, u8)> {
         let hash = token_registry_metadata_hash(token_name, token_symbol)?;
         Ok(find_this_pda(&[TOKEN_REGISTRY_SEED.as_bytes(), &hash]))
-    }
-
-    /// Validate the original UTF-8 bytes and hash the normalized pair for the registry.
-    /// Each normalized field is prefixed by its little-endian u32 byte length.
-    pub fn token_registry_metadata_hash(token_name: &str, token_symbol: &str) -> SdkResult<[u8; 32]> {
-        let (name, symbol) = normalize_name_and_symbol(token_name, token_symbol)?;
-        Ok(hashv(&[
-            &(name.len() as u32).to_le_bytes(),
-            name.as_bytes(),
-            &(symbol.len() as u32).to_le_bytes(),
-            symbol.as_bytes(),
-        ])
-        .to_bytes())
     }
 }

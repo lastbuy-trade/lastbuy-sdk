@@ -3,7 +3,7 @@
 use lastbuy_sdk::{
     MAX_TOKEN_NAME_LEN, MAX_TOKEN_SYMBOL_LEN, MAX_TOKEN_URI_LEN,
     error::{SdkError, TokenMetadataError},
-    token_metadata::{normalize_name_and_symbol, validate},
+    token_metadata::{normalize_name_and_symbol, registry_hash, validate},
 };
 
 #[test]
@@ -11,6 +11,24 @@ fn normalizes_display_fields_for_comparison() {
     let (name, symbol) = normalize_name_and_symbol("  Луна\u{a0}  🐕 ", "straße").unwrap();
     assert_eq!(name, "ЛУНА 🐕");
     assert_eq!(symbol, "STRASSE");
+}
+
+#[test]
+fn registry_hash_preserves_field_boundaries_and_scripts() {
+    let hash = |name, symbol| registry_hash(name, symbol).unwrap();
+    assert_eq!(
+        hash("  Demo  Token ", "straße"),
+        hash("DEMO TOKEN", "STRASSE")
+    );
+    assert_ne!(hash("AB", "C"), hash("A", "BC"));
+    assert_ne!(hash("AB", "C"), hash("A B", "C"));
+    assert_ne!(hash("Pepe", "PEPE"), hash("Pepe", "РЕРЕ"));
+    assert!(matches!(
+        registry_hash("Pepe", "PЕPЕ"),
+        Err(SdkError::TokenMetadata(
+            TokenMetadataError::InvalidTokenSymbol
+        ))
+    ));
 }
 
 #[test]

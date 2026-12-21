@@ -1,9 +1,10 @@
-//! Validate display metadata and normalize token names and symbols for comparison.
+//! Validate display metadata and compute the registry hash of a normalized name and symbol.
 
 use icu_properties::{
     CodePointMapData, CodePointSetData,
     props::{DefaultIgnorableCodePoint, GeneralCategory, GeneralCategoryGroup, Script},
 };
+use solana_sha256_hasher::hashv;
 
 use crate::{
     constants::{MAX_TOKEN_NAME_LEN, MAX_TOKEN_SYMBOL_LEN, MAX_TOKEN_URI_LEN},
@@ -22,6 +23,19 @@ pub fn validate_uri(token_uri: &str) -> SdkResult<()> {
         return Err(TokenMetadataError::MetadataTooLong.into());
     }
     Ok(())
+}
+
+/// Validate the display name and symbol and return their SHA-256 registry seed.
+/// Each normalized UTF-8 field is prefixed by its little-endian u32 byte length.
+pub fn registry_hash(token_name: &str, token_symbol: &str) -> SdkResult<[u8; 32]> {
+    let (name, symbol) = normalize_name_and_symbol(token_name, token_symbol)?;
+    Ok(hashv(&[
+        &(name.len() as u32).to_le_bytes(),
+        name.as_bytes(),
+        &(symbol.len() as u32).to_le_bytes(),
+        symbol.as_bytes(),
+    ])
+    .to_bytes())
 }
 
 /// Validate the original UTF-8 byte lengths and return the normalized (name, symbol).
