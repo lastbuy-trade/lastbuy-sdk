@@ -30,7 +30,7 @@ async fn launch() -> ExampleResult {
             mint: mint.pubkey(),
         },
         LaunchInstructionArgs {
-            token_name: "My Token".to_string(),
+            token_name: format!("My Token {}", mint.pubkey()),
             token_symbol: "MTK".to_string(),
             token_uri: "https://example.com/metadata.json".to_string(),
         },

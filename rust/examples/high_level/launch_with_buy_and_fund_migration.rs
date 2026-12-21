@@ -26,7 +26,7 @@ async fn launch_with_buy_and_fund_migration() -> ExampleResult {
             &user,
             &mint,
             LaunchInstructionArgs {
-                token_name: "High Level Funded Launch".into(),
+                token_name: format!("Funded Launch {mint_key}"),
                 token_symbol: "HLF".into(),
                 token_uri: "https://example.invalid/high-level-funded-launch.json".into(),
             },

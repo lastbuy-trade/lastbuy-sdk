@@ -379,7 +379,7 @@ async fn launch_curve(env: &TestEnv) -> Result<CurveFixture, Box<dyn std::error:
             mint: mint.pubkey(),
         },
         LaunchInstructionArgs {
-            token_name: "Test Token".to_string(),
+            token_name: format!("Test Token {}", mint.pubkey()),
             token_symbol: "TEST".to_string(),
             token_uri: "https://example.com/test.json".to_string(),
         },

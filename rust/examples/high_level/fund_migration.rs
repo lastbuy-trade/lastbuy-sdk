@@ -11,7 +11,7 @@ async fn fund_migration() -> ExampleResult {
     let mint = generate_mint_keypair();
     let client = LastBuyClient::new(rpc_client()?);
     let launch = LaunchInstructionArgs {
-        token_name: "Migration Example".into(),
+        token_name: format!("Migration Example {}", mint.pubkey()),
         token_symbol: "MIG".into(),
         token_uri: "https://example.invalid/migration.json".into(),
     };

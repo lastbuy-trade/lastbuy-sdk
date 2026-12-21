@@ -16,14 +16,17 @@ async fn launch() -> ExampleResult {
     let mint = generate_mint_keypair();
     assert!(mint.pubkey() > WSOL_ID);
     let client = LastBuyClient::new(rpc);
+    // Keep repeated runs independent of the 24-hour registry cooldown.
+    let token_name = format!("Launch Example {}", mint.pubkey());
+    let token_symbol = "HLL";
 
     client
         .launch(
             &user,
             &mint,
             LaunchInstructionArgs {
-                token_name: "High Level Launch Example".into(),
-                token_symbol: "HLL".into(),
+                token_name,
+                token_symbol: token_symbol.into(),
                 token_uri: "https://example.invalid/high-level-launch.json".into(),
             },
         )

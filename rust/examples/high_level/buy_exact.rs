@@ -25,7 +25,7 @@ async fn buy_exact() -> ExampleResult {
             &user,
             &mint,
             LaunchInstructionArgs {
-                token_name: "High Level Exact Buy".into(),
+                token_name: format!("Exact Buy {mint_key}"),
                 token_symbol: "HEB".into(),
                 token_uri: "https://example.invalid/high-level-exact-buy.json".into(),
             },

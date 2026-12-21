@@ -1,5 +1,7 @@
 //! Launch locally generated qualifying mints in plain, buy, and buy-plus-funding modes.
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use super::rpc_connection::{ExampleResult, payer, rpc_client};
 use lastbuy_sdk::{
     LastBuyClient,
@@ -14,6 +16,7 @@ async fn launch_with_generated_mint() -> ExampleResult {
     let rpc = rpc_client()?;
     let user = payer()?;
     let client = LastBuyClient::new(rpc);
+    let run_id = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let modes = [
         LaunchMode::Plain,
         LaunchMode::WithBuy(BuyExactInstructionArgs {
@@ -30,7 +33,7 @@ async fn launch_with_generated_mint() -> ExampleResult {
             .launch_with_generated_mint(
                 &user,
                 LaunchInstructionArgs {
-                    token_name: format!("Generated Launch {index}"),
+                    token_name: format!("Generated Launch {run_id} {index}"),
                     token_symbol: format!("GL{index}"),
                     token_uri: format!("https://example.invalid/generated-{index}.json"),
                 },

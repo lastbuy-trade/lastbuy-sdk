@@ -44,7 +44,7 @@ pub(super) async fn launch_and_buy() -> ExampleResult<TradingFixture> {
             &user,
             &mint,
             LaunchInstructionArgs {
-                token_name: "High Level Trading Fixture".into(),
+                token_name: format!("Trading Fixture {mint_key}"),
                 token_symbol: "HLT".into(),
                 token_uri: "https://example.invalid/high-level-trading.json".into(),
             },

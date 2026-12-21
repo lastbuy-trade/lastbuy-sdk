@@ -25,7 +25,7 @@ async fn launch_with_buy() -> ExampleResult {
             &user,
             &mint,
             LaunchInstructionArgs {
-                token_name: "High Level Launch Buy".into(),
+                token_name: format!("Launch Buy {mint_key}"),
                 token_symbol: "HLB".into(),
                 token_uri: "https://example.invalid/high-level-launch-buy.json".into(),
             },
