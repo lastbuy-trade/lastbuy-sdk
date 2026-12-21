@@ -40,8 +40,9 @@ impl LaunchInstruction {
     ) -> SdkResult<Instruction> {
         let LaunchInstructionCtx { user, mint } = ctx;
 
-        let token_registry = derive_token_registry(&args.token_name, &args.token_symbol)?.0;
+        let metadata_hash = token_metadata::registry_hash(&args.token_name, &args.token_symbol)?;
         token_metadata::validate_uri(&args.token_uri)?;
+        let token_registry = derive_token_registry(&metadata_hash).0;
 
         let curve = derive_curve(&mint).0;
         let prize_pool = derive_prize_pool(&curve).0;

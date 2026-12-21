@@ -78,14 +78,12 @@ instructions = [
     "dep:solana-instruction",
     "dep:spl-associated-token-account-interface", 
     "pda",
+    "token-metadata",
     "types",
     "error"
 ]
 # includes pda
-pda = [
-    "solana-pubkey/curve25519",
-    "token-metadata",
-]
+pda = ["solana-pubkey/curve25519"]
 
 [dev-dependencies]
 dotenvy = "0.15.7"

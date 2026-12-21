@@ -1,8 +1,22 @@
 #[cfg(feature = "pda")]
 mod pda {
     use lastbuy_sdk::derive_token_registry;
+    #[cfg(feature = "token-metadata")]
+    use lastbuy_sdk::token_metadata::registry_hash;
     use solana_pubkey::pubkey;
 
+    #[test]
+    fn derives_address_and_bump_from_precomputed_hash() {
+        // SHA-256 of the length-prefixed UTF-8 fields "ЛУНА 🐕" and "DOG42".
+        let hash = [
+            29, 173, 181, 179, 17, 183, 33, 96, 200, 73, 232, 186, 144, 129, 153, 206, 58, 196,
+            103, 69, 26, 147, 236, 108, 134, 1, 162, 196, 67, 217, 119, 81,
+        ];
+        let address = pubkey!("JA6Y55jptHZAMhSGe5Kx66QCjku7FiaLQBL3hAaHrkKM");
+        assert_eq!(derive_token_registry(&hash), (address, 253));
+    }
+
+    #[cfg(feature = "token-metadata")]
     #[test]
     fn matches_program_unicode_vectors() {
         let name = "  Луна\u{a0}  🐕 ";
@@ -29,14 +43,10 @@ mod pda {
             ),
         ];
         for (symbol, uppercase, expected) in vectors {
-            let derived = derive_token_registry(name, symbol).unwrap();
-            assert_eq!(derived.0, expected);
-            assert_eq!(
-                derived,
-                derive_token_registry("ЛУНА 🐕", uppercase).unwrap()
-            );
+            let hash = registry_hash(name, symbol).unwrap();
+            assert_eq!(hash, registry_hash("ЛУНА 🐕", uppercase).unwrap());
+            assert_eq!(derive_token_registry(&hash).0, expected);
         }
-        assert_eq!(derive_token_registry(name, "dOg42").unwrap().1, 253);
     }
 }
 
@@ -150,7 +160,7 @@ mod accounts {
 mod client {
     use lastbuy_sdk::{
         ClientError, LastBuyClient, PROGRAM_ID, SdkError, TokenRegistryEntry, derive_global_config,
-        derive_token_registry,
+        derive_token_registry, token_metadata::registry_hash,
     };
     use serde_json::{Value, json};
     use solana_pubkey::Pubkey;
@@ -202,7 +212,8 @@ mod client {
                 last_created_at: 123_456,
             })
         );
-        let expected = derive_token_registry("Dog", "DOG").unwrap().0;
+        let hash = registry_hash("Dog", "DOG").unwrap();
+        let expected = derive_token_registry(&hash).0;
         account["owner"] = json!(Pubkey::default().to_string());
         assert!(matches!(
             client(account.clone()).token_registry(" dog ", "dog").await,

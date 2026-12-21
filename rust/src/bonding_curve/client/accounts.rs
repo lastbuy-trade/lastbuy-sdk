@@ -12,6 +12,7 @@ use crate::{
     error::{ClientError, SdkResult},
     extentions::Discriminator,
     pda::*,
+    token_metadata,
 };
 
 async fn read_account<T: BorshDeserialize + Discriminator>(
@@ -85,7 +86,8 @@ impl LastBuyClient {
         token_name: &str,
         token_symbol: &str,
     ) -> SdkResult<Option<TokenRegistryEntry>> {
-        let address = derive_token_registry(token_name, token_symbol)?.0;
+        let metadata_hash = token_metadata::registry_hash(token_name, token_symbol)?;
+        let address = derive_token_registry(&metadata_hash).0;
         read_optional_account(&self.rpc, address).await
     }
 

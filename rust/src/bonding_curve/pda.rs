@@ -2,8 +2,6 @@ use crate::constants::*;
 
 use solana_pubkey::Pubkey;
 
-pub use token_registry::{derive_token_registry, token_registry_metadata_hash};
-
 /// Helper function, derives addresses using [`crate::constants::PROGRAM_ID`].
 pub fn find_this_pda(seeds: &[&[u8]]) -> (Pubkey, u8) {
     Pubkey::find_program_address(
@@ -36,6 +34,11 @@ pub fn derive_prize_pool(curve: &Pubkey) -> (Pubkey, u8) {
 
 pub fn derive_mint_authority() -> (Pubkey, u8) {
     find_this_pda(&[MINT_AUTHORITY_SEED.as_ref()])
+}
+
+/// Derive the registry address and bump from a precomputed `token_metadata::registry_hash`.
+pub fn derive_token_registry(metadata_hash: &[u8; 32]) -> (Pubkey, u8) {
+    find_this_pda(&[TOKEN_REGISTRY_SEED.as_bytes(), metadata_hash])
 }
 
 pub fn derive_pool_creator(
@@ -186,18 +189,4 @@ pub fn derive_mpl_token_metadata(nft_mint: &Pubkey) -> (Pubkey, u8) {
         ], 
         &METADATA_PROGRAM_ID
     )
-}
-
-pub mod token_registry {
-    use solana_pubkey::Pubkey;
-
-    use super::find_this_pda;
-    use crate::{constants::TOKEN_REGISTRY_SEED, error::SdkResult};
-    pub use crate::token_metadata::registry_hash as token_registry_metadata_hash;
-
-    /// Derive the registry PDA from the original display name and symbol.
-    pub fn derive_token_registry(token_name: &str, token_symbol: &str) -> SdkResult<(Pubkey, u8)> {
-        let hash = token_registry_metadata_hash(token_name, token_symbol)?;
-        Ok(find_this_pda(&[TOKEN_REGISTRY_SEED.as_bytes(), &hash]))
-    }
 }
