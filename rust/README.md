@@ -30,11 +30,11 @@ for the high-level API.
 | `full` (default) | `events`, `parse-events`, `accounts`, `instructions`, `pda`, `error`, `math` |
 | `client` | `LastBuyClient` for async RPC reads and V1 transactions. Enables `accounts` and `instructions`. |
 | `instructions` | Instruction builders. Enables `pda`, `types`, and `error`. |
-| `accounts` | Borsh account types. Enables `types`. |
+| `accounts` | Borsh account types and registry cooldown checks. Enables `types`. |
 | `events` | Anchor event types |
 | `parse-events` | Event instruction parsing. Enables `events` and `error`. |
 | `types` | Shared configuration and curve status types |
-| `pda` | Program address derivation |
+| `pda` | Program address derivation and registry metadata validation. Enables `error`. |
 | `error` | `SdkError` / `SdkResult` |
 | `math` | Integer quotes, swap fees, price, market cap, and buy limits. Enables `error`. |
 | `dev` | Admin instruction builders. Enables `instructions`. |
@@ -111,6 +111,41 @@ For launches, use `generate_mint_keypair()` and `launch` when you need the mint
 address before submission. `launch_with_generated_mint` generates the keypair
 internally and returns the transaction signature. [Explicit mint example](./examples/high_level/launch.rs)
 [Generated mint example](./examples/high_level/launch_with_generated_mint.rs)
+
+### Token registry
+
+Starting with 0.6.0, `LaunchInstruction::new` and all client launch methods
+derive the writable registry PDA automatically. The launch still takes the same
+arguments and signers.
+
+The program reserves each normalized name and symbol pair for 24 hours after
+every successful launch, across all creators. A different URI or mint does
+not change the registry key. The original display strings are preserved.
+
+| Field | UTF-8 byte limit before normalization | Registry rules |
+| --- | --- | --- |
+| Name | 64 | Reject blank names, controls and invisible characters. Trim and collapse whitespace, then uppercase. |
+| Symbol | 20 | Require at least one character. Allow ASCII digits and letters from a single script (Latin, Cyrillic or Han), then uppercase. |
+| URI | 200 | Excluded from the key. |
+
+Use `derive_token_registry(name, symbol)?` for the address and bump.
+`client.token_registry(name, symbol).await?` returns `None` for an unregistered
+pair. An existing `TokenRegistryEntry` retains `origin_mint` and `created_at`
+from the first launch and updates `last_created_at` on each successful relaunch.
+
+```rust,no_run
+use lastbuy_sdk::{LastBuyClient, SdkResult};
+
+async fn can_launch(client: &LastBuyClient, now_unix_secs: i64) -> SdkResult<bool> {
+    let entry = client.token_registry("Demo Token", "DEMO").await?;
+    Ok(entry.is_none_or(|entry| entry.can_launch_at(now_unix_secs)))
+}
+```
+
+Local metadata checks return `SdkError::LaunchValidation(LaunchValidationError)`
+for invalid input. The registry lookup is optional.
+The program enforces the cooldown using its own clock and the current registry
+entry when the transaction executes.
 
 ### Low-level instructions
 
