@@ -30,9 +30,9 @@ pub enum MathError {
     InsufficientOutputAmount,
 }
 
-#[cfg(feature = "pda")]
+#[cfg(feature = "token-metadata")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-pub enum LaunchValidationError {
+pub enum TokenMetadataError {
     #[error("Token metadata exceeds maximum length")]
     MetadataTooLong,
 
@@ -58,9 +58,9 @@ pub enum SdkError {
     #[error(transparent)]
     Math(#[from] MathError),
 
-    #[cfg(feature = "pda")]
+    #[cfg(feature = "token-metadata")]
     #[error(transparent)]
-    LaunchValidation(#[from] LaunchValidationError),
+    TokenMetadata(#[from] TokenMetadataError),
 
     #[cfg(feature = "client")]
     #[error(transparent)]

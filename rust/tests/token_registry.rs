@@ -1,7 +1,7 @@
 #[cfg(feature = "pda")]
 mod pda {
     use lastbuy_sdk::{
-        LaunchValidationError, MAX_TOKEN_NAME_LEN, MAX_TOKEN_SYMBOL_LEN, SdkError,
+        MAX_TOKEN_NAME_LEN, MAX_TOKEN_SYMBOL_LEN, SdkError, TokenMetadataError,
         derive_token_registry, token_registry_metadata_hash,
     };
     use solana_pubkey::pubkey;
@@ -73,8 +73,8 @@ mod pda {
             assert!(
                 matches!(
                     derive_token_registry(name, "A"),
-                    Err(SdkError::LaunchValidation(
-                        LaunchValidationError::InvalidTokenName
+                    Err(SdkError::TokenMetadata(
+                        TokenMetadataError::InvalidTokenName
                     ))
                 ),
                 "{name:?}"
@@ -108,8 +108,8 @@ mod pda {
             assert!(
                 matches!(
                     derive_token_registry("Dog", symbol),
-                    Err(SdkError::LaunchValidation(
-                        LaunchValidationError::InvalidTokenSymbol
+                    Err(SdkError::TokenMetadata(
+                        TokenMetadataError::InvalidTokenSymbol
                     ))
                 ),
                 "{symbol:?}"
@@ -130,9 +130,7 @@ mod pda {
         for (name, symbol) in [(format!("{name} "), symbol), (name, "猫猫猫猫猫猫猫")] {
             assert!(matches!(
                 derive_token_registry(&name, symbol),
-                Err(SdkError::LaunchValidation(
-                    LaunchValidationError::MetadataTooLong
-                ))
+                Err(SdkError::TokenMetadata(TokenMetadataError::MetadataTooLong))
             ));
         }
     }
@@ -142,8 +140,8 @@ mod pda {
 mod launch {
     use lastbuy_sdk::{
         ANCHOR_DISCRIMINATOR_SIZE, AccountCounts, LaunchInstruction, LaunchInstructionArgs,
-        LaunchInstructionCtx, LaunchValidationError, MAX_TOKEN_URI_LEN, PROGRAM_ID,
-        SYSTEM_PROGRAM_ID, SdkError, SdkResult, derive_event_authority, launch_size,
+        LaunchInstructionCtx, MAX_TOKEN_URI_LEN, PROGRAM_ID, SYSTEM_PROGRAM_ID, SdkError,
+        SdkResult, TokenMetadataError, derive_event_authority, launch_size,
     };
     use solana_instruction::{AccountMeta, Instruction};
     use solana_pubkey::{Pubkey, pubkey};
@@ -195,20 +193,18 @@ mod launch {
         assert!(build("Луна", "123", &uri).is_ok());
         assert!(matches!(
             build("Луна", "123", &format!("{uri}x")),
-            Err(SdkError::LaunchValidation(
-                LaunchValidationError::MetadataTooLong
-            ))
+            Err(SdkError::TokenMetadata(TokenMetadataError::MetadataTooLong))
         ));
         assert!(matches!(
             build("A\u{200b}", "DOG", &uri),
-            Err(SdkError::LaunchValidation(
-                LaunchValidationError::InvalidTokenName
+            Err(SdkError::TokenMetadata(
+                TokenMetadataError::InvalidTokenName
             ))
         ));
         assert!(matches!(
             build("Dog", "DОG", &uri),
-            Err(SdkError::LaunchValidation(
-                LaunchValidationError::InvalidTokenSymbol
+            Err(SdkError::TokenMetadata(
+                TokenMetadataError::InvalidTokenSymbol
             ))
         ));
     }

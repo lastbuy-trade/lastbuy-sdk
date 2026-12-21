@@ -8,6 +8,8 @@ pub mod instructions;
 pub mod extentions;
 #[cfg(feature = "pda")]
 pub mod pda;
+#[cfg(feature = "token-metadata")]
+pub mod token_metadata;
 #[cfg(feature = "types")]
 pub mod types;
 #[cfg(feature = "error")]
