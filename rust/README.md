@@ -27,14 +27,15 @@ for the high-level API.
 
 | Feature | What it enables |
 | --- | --- |
-| `full` (default) | `events`, `parse-events`, `accounts`, `instructions`, `pda`, `error`, `math` |
+| `full` (default) | `events`, `parse-events`, `accounts`, `instructions`, `pda`, `token-metadata`, `error`, `math` |
 | `client` | `LastBuyClient` for async RPC reads and V1 transactions. Enables `accounts` and `instructions`. |
 | `instructions` | Instruction builders. Enables `pda`, `types`, and `error`. |
 | `accounts` | Borsh account types and registry cooldown checks. Enables `types`. |
 | `events` | Anchor event types |
 | `parse-events` | Event instruction parsing. Enables `events` and `error`. |
 | `types` | Shared configuration and curve status types |
-| `pda` | Program address derivation and registry metadata validation. Enables `error`. |
+| `pda` | Program address derivation and registry key hashing. Enables `token-metadata`. |
+| `token-metadata` | Token name, symbol and URI validation, plus name and symbol normalization. Enables `error`. |
 | `error` | `SdkError` / `SdkResult` |
 | `math` | Integer quotes, swap fees, price, market cap, and buy limits. Enables `error`. |
 | `dev` | Admin instruction builders. Enables `instructions`. |
@@ -128,6 +129,22 @@ not change the registry key. The original display strings are preserved.
 | Symbol | 20 | Require at least one character. Allow ASCII digits and letters from a single script (Latin, Cyrillic or Han), then uppercase. |
 | URI | 200 | Excluded from the key. |
 
+Enable just `token-metadata` to validate input and normalize the name and symbol
+without building an instruction or deriving a PDA. Invalid metadata returns
+`SdkError::TokenMetadata(TokenMetadataError)`.
+
+```rust
+use lastbuy_sdk::token_metadata;
+
+fn main() -> lastbuy_sdk::SdkResult<()> {
+    token_metadata::validate("  Demo  Token ", "dEmO", "https://example.com/token.json")?;
+    let (name, symbol) = token_metadata::normalize_name_and_symbol("  Demo  Token ", "dEmO")?;
+    assert_eq!(name, "DEMO TOKEN");
+    assert_eq!(symbol, "DEMO");
+    Ok(())
+}
+```
+
 Use `derive_token_registry(name, symbol)?` for the address and bump.
 `client.token_registry(name, symbol).await?` returns `None` for an unregistered
 pair. An existing `TokenRegistryEntry` retains `origin_mint` and `created_at`
@@ -142,8 +159,7 @@ async fn can_launch(client: &LastBuyClient, now_unix_secs: i64) -> SdkResult<boo
 }
 ```
 
-Local metadata checks return `SdkError::LaunchValidation(LaunchValidationError)`
-for invalid input. The registry lookup is optional.
+The registry lookup is optional.
 The program enforces the cooldown using its own clock and the current registry
 entry when the transaction executes.
 
