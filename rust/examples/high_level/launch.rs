@@ -25,7 +25,7 @@ async fn launch() -> ExampleResult {
             &user,
             &mint,
             LaunchInstructionArgs {
-                token_name,
+                token_name: token_name.clone(),
                 token_symbol: token_symbol.into(),
                 token_uri: "https://example.invalid/high-level-launch.json".into(),
             },
@@ -36,5 +36,11 @@ async fn launch() -> ExampleResult {
     assert_eq!(curve.creator, user.pubkey());
     assert!(curve.real_reserves_tokens > 0);
     assert_eq!(curve.status, CurveStatus::Active);
+    let entry = client
+        .token_registry(&token_name, token_symbol)
+        .await?
+        .ok_or("missing registry entry after launch")?;
+    assert_eq!(entry.origin_mint, mint.pubkey());
+    assert_eq!(entry.created_at, entry.last_created_at);
     Ok(())
 }
