@@ -1,18 +1,15 @@
 use borsh::BorshDeserialize;
 use solana_pubkey::Pubkey;
 use solana_rpc_client::{
-    api::{
-        config::{RpcAccountInfoConfig, UiAccountEncoding},
-        response::UiAccount,
-    },
+    api::config::{RpcAccountInfoConfig, UiAccountEncoding},
     nonblocking::rpc_client::RpcClient,
 };
 
 use super::LastBuyClient;
-use crate::accounts::{CurveState, GlobalConfig, PoolCreatorState, PrizePool};
-use crate::error::{ClientError, SdkResult};
 use crate::{
+    accounts::{CurveState, GlobalConfig, PoolCreatorState, PrizePool, TokenRegistryEntry},
     constants::{ANCHOR_DISCRIMINATOR_SIZE, PROGRAM_ID},
+    error::{ClientError, SdkResult},
     extentions::Discriminator,
     pda::*,
 };
@@ -21,6 +18,15 @@ async fn read_account<T: BorshDeserialize + Discriminator>(
     rpc: &RpcClient,
     address: Pubkey,
 ) -> SdkResult<T> {
+    read_optional_account(rpc, address)
+        .await?
+        .ok_or_else(|| ClientError::AccountNotFound { address }.into())
+}
+
+async fn read_optional_account<T: BorshDeserialize + Discriminator>(
+    rpc: &RpcClient,
+    address: Pubkey,
+) -> SdkResult<Option<T>> {
     let response = rpc
         .get_ui_account_with_config(
             &address,
@@ -33,9 +39,9 @@ async fn read_account<T: BorshDeserialize + Discriminator>(
         .await
         .map_err(ClientError::from)?;
 
-    let account: UiAccount = response
-        .value
-        .ok_or(ClientError::AccountNotFound { address })?;
+    let Some(account) = response.value else {
+        return Ok(None);
+    };
 
     let account = account
         .to_account()
@@ -60,6 +66,7 @@ async fn read_account<T: BorshDeserialize + Discriminator>(
     }
 
     T::deserialize(&mut payload)
+        .map(Some)
         .map_err(|source| ClientError::InvalidAccountData { address, source })
         .map_err(Into::into)
 }
@@ -69,6 +76,17 @@ impl LastBuyClient {
     pub async fn global_config(&self) -> SdkResult<GlobalConfig> {
         let global_config = derive_global_config().0;
         read_account(&self.rpc, global_config).await
+    }
+
+    /// Fetch the registry entry for a name and symbol, or `None` if the pair
+    /// has never been registered. Uses the same validation and PDA as launch.
+    pub async fn token_registry(
+        &self,
+        token_name: &str,
+        token_symbol: &str,
+    ) -> SdkResult<Option<TokenRegistryEntry>> {
+        let address = derive_token_registry(token_name, token_symbol)?.0;
+        read_optional_account(&self.rpc, address).await
     }
 
     /// Fetch and validate a curve account by its mint.

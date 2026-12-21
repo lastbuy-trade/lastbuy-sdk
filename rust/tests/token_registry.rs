@@ -245,3 +245,79 @@ mod accounts {
         assert!(entry.can_launch_at(2 * day + 1));
     }
 }
+
+#[cfg(feature = "client")]
+mod client {
+    use lastbuy_sdk::{
+        ClientError, LastBuyClient, PROGRAM_ID, SdkError, TokenRegistryEntry, derive_global_config,
+        derive_token_registry,
+    };
+    use serde_json::{Value, json};
+    use solana_pubkey::Pubkey;
+    use solana_rpc_client::{api::request::RpcRequest, nonblocking::rpc_client::RpcClient};
+
+    fn client(value: Value) -> LastBuyClient {
+        let response = json!({"context": {"slot": 1}, "value": value});
+        LastBuyClient::new(RpcClient::new_mock_with_mocks(
+            "succeeds".into(),
+            [(RpcRequest::GetAccountInfo, response)].into(),
+        ))
+    }
+
+    #[tokio::test]
+    async fn only_missing_registry_is_optional() {
+        assert_eq!(
+            client(Value::Null)
+                .token_registry("Dog", "DOG")
+                .await
+                .unwrap(),
+            None
+        );
+        assert!(matches!(
+            client(Value::Null).global_config().await,
+            Err(SdkError::Client(ClientError::AccountNotFound { address }))
+                if address == derive_global_config().0
+        ));
+    }
+
+    #[tokio::test]
+    async fn reads_registry_and_checks_owner_and_discriminator() {
+        // Anchor discriminator, [42; 32] mint, and signed timestamps -7 and 123456.
+        let mut account = json!({
+            "data": ["xTRJFb/vKoYqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKvn/////////QOIBAAAAAAA=", "base64"],
+            "owner": PROGRAM_ID.to_string(),
+            "lamports": 1,
+            "executable": false,
+            "rentEpoch": 0
+        });
+        let entry = client(account.clone())
+            .token_registry("Dog", "DOG")
+            .await
+            .unwrap();
+        assert_eq!(
+            entry,
+            Some(TokenRegistryEntry {
+                origin_mint: Pubkey::from([42; 32]),
+                created_at: -7,
+                last_created_at: 123_456,
+            })
+        );
+        let expected = derive_token_registry("Dog", "DOG").unwrap().0;
+        account["owner"] = json!(Pubkey::default().to_string());
+        assert!(matches!(
+            client(account.clone()).token_registry(" dog ", "dog").await,
+            Err(SdkError::Client(ClientError::InvalidOwner { address, .. })) if address == expected
+        ));
+        account["owner"] = json!(PROGRAM_ID.to_string());
+        account["data"][0] = json!("AAAAAAAAAAA=");
+        assert!(matches!(
+            client(account.clone()).token_registry("Dog", "DOG").await,
+            Err(SdkError::Client(ClientError::InvalidDiscriminator { address })) if address == expected
+        ));
+        account["data"][0] = json!("xTRJFb/vKoY=");
+        assert!(matches!(
+            client(account).token_registry("Dog", "DOG").await,
+            Err(SdkError::Client(ClientError::InvalidAccountData { address, .. })) if address == expected
+        ));
+    }
+}
