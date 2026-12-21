@@ -29,13 +29,13 @@ for the high-level API.
 | --- | --- |
 | `full` (default) | `events`, `parse-events`, `accounts`, `instructions`, `pda`, `token-metadata`, `error`, `math` |
 | `client` | `LastBuyClient` for async RPC reads and V1 transactions. Enables `accounts` and `instructions`. |
-| `instructions` | Instruction builders. Enables `pda`, `types`, and `error`. |
+| `instructions` | Instruction builders. Enables `pda`, `token-metadata`, `types`, and `error`. |
 | `accounts` | Borsh account types and registry cooldown checks. Enables `types`. |
 | `events` | Anchor event types |
 | `parse-events` | Event instruction parsing. Enables `events` and `error`. |
 | `types` | Shared configuration and curve status types |
-| `pda` | Program address derivation and registry key hashing. Enables `token-metadata`. |
-| `token-metadata` | Token name, symbol and URI validation, plus name and symbol normalization. Enables `error`. |
+| `pda` | Program address derivation, including registry PDAs from precomputed hashes. |
+| `token-metadata` | Token name, symbol and URI validation, name and symbol normalization, and registry hashing. Enables `error`. |
 | `error` | `SdkError` / `SdkResult` |
 | `math` | Integer quotes, swap fees, price, market cap, and buy limits. Enables `error`. |
 | `dev` | Admin instruction builders. Enables `instructions`. |
@@ -145,7 +145,21 @@ fn main() -> lastbuy_sdk::SdkResult<()> {
 }
 ```
 
-Use `derive_token_registry(name, symbol)?` for the address and bump.
+Use `token_metadata::registry_hash` with the original name and symbol to get
+the 32-byte registry seed. If you already have this hash, only the `pda`
+feature is required to derive the address and bump.
+
+```rust
+use lastbuy_sdk::{derive_token_registry, token_metadata};
+
+fn main() -> lastbuy_sdk::SdkResult<()> {
+    let hash = token_metadata::registry_hash("Demo Token", "DEMO")?;
+    let (address, bump) = derive_token_registry(&hash);
+    println!("{address} (bump {bump})");
+    Ok(())
+}
+```
+
 `client.token_registry(name, symbol).await?` returns `None` for an unregistered
 pair. An existing `TokenRegistryEntry` retains `origin_mint` and `created_at`
 from the first launch and updates `last_created_at` on each successful relaunch.
